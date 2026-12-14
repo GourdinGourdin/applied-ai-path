@@ -40,7 +40,7 @@ Font: Figtree (`font-sans`), Geist Mono for code or timers only.
 - `TextLink`: blue link with a chevron.
 - `StatTile`, `Page`.
 - Illustrations (`src/components/illustrations.tsx`): `ArtLayers` (track), `ArtLoop` (courses), `ArtCards` (practice), `ArtBlueprint` (system design), `ArtBlocks` (projects), `ArtShelf` (resources), `ArtSummit` (dashboard and landing).
-- Shared app components: `CourseCard`, `CourseIcon`, `CheckItem`, `AppShell`.
+- Shared app components: `CourseCard`, `CourseIcon`, `CheckItem`, `AppShell`, `Logo` and `LogoMark` (the brand mark is a stepped route line ending in a tangerine node; never draw a letter-in-a-tile logo).
 
 ## Rules
 

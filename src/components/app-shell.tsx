@@ -47,16 +47,28 @@ const tabs = [
 
 const isActive = (path: string, href: string) => path === href || path.startsWith(href + "/");
 
+/**
+ * Brand mark: a stepped route from a start node up to a tangerine destination node.
+ * No background tile; it takes the current text colour so it works on paper, navy and ink.
+ */
+export function LogoMark({ size = 30, className }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 32 32" fill="none" className={className} aria-hidden>
+      <path d="M6 27 V19.5 a3.5 3.5 0 0 1 3.5 -3.5 H19 a3.5 3.5 0 0 0 3.5 -3.5 V8.5" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
+      <circle cx="6" cy="27" r="2.6" fill="currentColor" />
+      <circle cx="22.5" cy="7" r="5" fill="var(--accent)" />
+      <circle cx="22.5" cy="7" r="1.9" fill="var(--accent-ink)" />
+    </svg>
+  );
+}
+
 export function Logo({ className, light }: { className?: string; light?: boolean }) {
   return (
-    <Link href="/" className={cn("flex items-center gap-2.5 text-[17px] font-extrabold tracking-tight", light ? "text-ink-fg" : "text-fg", className)}>
-      <span className="grid size-8 place-items-center rounded-md bg-accent text-accent-ink" aria-hidden>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M4 20 L12 4 L20 20" />
-          <path d="M8 13 h8" />
-        </svg>
+    <Link href="/" aria-label={`${brand.name} home`} className={cn("flex items-center gap-2 text-[18px] font-extrabold tracking-[-0.02em]", light ? "text-ink-fg" : "text-fg", className)}>
+      <LogoMark />
+      <span>
+        applied<span className={light ? "text-accent" : "text-accent-text"}>ai</span>path
       </span>
-      <span>{brand.name}</span>
     </Link>
   );
 }
