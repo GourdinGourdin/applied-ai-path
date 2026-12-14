@@ -1,6 +1,6 @@
-import { Info } from "lucide-react";
+import { Info, Wallet } from "lucide-react";
 import { budget } from "@/data/raw";
-import { cn } from "@/components/ui";
+import { Card, SectionTitle, cn } from "@/components/ui";
 
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 const isOptional = (label: string) => /optional/i.test(label);
@@ -12,47 +12,44 @@ export function Budget() {
   const everything = budget.reduce((a, [, v]) => a + v, 0);
 
   return (
-    <section id="budget" aria-labelledby="budget-title">
-      <div className="mb-4">
-        <h2 id="budget-title" className="text-xl font-bold tracking-tight">
-          Budget
-        </h2>
-        <p className="mt-1 text-sm text-muted">A rough budget for a year of study. Lighter bars are optional.</p>
-      </div>
-      <div className="grid gap-6 rounded-2xl border border-line bg-surface p-5 sm:p-6 lg:grid-cols-[minmax(0,1fr)_15rem] lg:gap-10">
-        <ul className="space-y-4">
+    <section id="budget" aria-labelledby="budget-title" className="scroll-mt-24">
+      <SectionTitle
+        icon={<Wallet size={20} aria-hidden className="text-muted" />}
+        title={<span id="budget-title">Budget</span>}
+        subtitle="A rough budget for a year of study. Lighter bars are optional."
+      />
+      <Card className="grid lg:grid-cols-[minmax(0,1fr)_16rem]">
+        <ul className="divide-y divide-line">
           {budget.map(([label, value]) => {
             const optional = isOptional(label);
             return (
-              <li key={label}>
-                <div className="flex items-baseline justify-between gap-3 text-sm">
-                  <span className={cn("min-w-0", optional ? "text-muted" : "font-medium")}>{label}</span>
-                  <span className="shrink-0 font-semibold tabular-nums">{usd(value)}</span>
+              <li key={label} className="grid grid-cols-[minmax(0,1fr)_4.5rem] items-center gap-x-4 gap-y-1.5 px-5 py-3 sm:grid-cols-[16rem_minmax(0,1fr)_4.5rem]">
+                <span className={cn("min-w-0 text-sm", optional ? "text-muted" : "font-semibold")}>{label}</span>
+                <div className="col-span-2 row-start-2 h-2 overflow-hidden rounded-full bg-surface-2 sm:col-span-1 sm:row-start-1 sm:col-start-2" aria-hidden>
+                  <div className={cn("h-full rounded-full", optional ? "bg-ink-3/45 dark:bg-muted/70" : "bg-ink dark:bg-fg")} style={{ width: `max(${(value / max) * 100}%, 6px)` }} />
                 </div>
-                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
-                  <div className={cn("h-full rounded-full", optional ? "bg-fg/25" : "bg-fg")} style={{ width: `max(${(value / max) * 100}%, 6px)` }} />
-                </div>
+                <span className="text-right text-sm font-semibold tabular-nums sm:col-start-3 sm:row-start-1">{usd(value)}</span>
               </li>
             );
           })}
         </ul>
-        <div className="flex flex-col gap-4 border-t border-line pt-5 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+        <div className="flex flex-col gap-4 border-t border-line p-5 lg:border-t-0 lg:border-l">
           <dl className="grid grid-cols-2 gap-4 lg:grid-cols-1">
             <div>
-              <dt className="text-[13px] text-muted">Without optional items</dt>
-              <dd className="mt-0.5 text-xl font-bold tracking-tight tabular-nums sm:text-2xl">About {usd(essentials)}</dd>
+              <dt className="eyebrow">Essentials only</dt>
+              <dd className="mt-1 text-xl font-bold tracking-tight tabular-nums">About {usd(essentials)}</dd>
             </div>
             <div>
-              <dt className="text-[13px] text-muted">With everything</dt>
-              <dd className="mt-0.5 text-xl font-bold tracking-tight tabular-nums sm:text-2xl">About {usd(everything)}</dd>
+              <dt className="eyebrow">With everything</dt>
+              <dd className="mt-1 text-xl font-bold tracking-tight tabular-nums">About {usd(everything)}</dd>
             </div>
           </dl>
-          <p className="flex gap-2 rounded-xl bg-surface-2 px-3 py-2.5 text-[13px] text-muted lg:mt-auto">
+          <p className="flex gap-2 rounded-md bg-surface-2 px-3 py-2.5 text-[13px] text-muted lg:mt-auto">
             <Info size={15} aria-hidden className="mt-0.5 shrink-0" />
             Amounts are approximate, in US dollars. Check current prices before you buy.
           </p>
         </div>
-      </div>
+      </Card>
     </section>
   );
 }

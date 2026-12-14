@@ -1,7 +1,7 @@
 // Pure functions over the curriculum + a progress snapshot. No React here.
 import { courses, courseById } from "@/data/courses";
 import { questionBank } from "@/data/raw";
-import type { Background, Course, Item, PerBackground, Resource } from "@/data/types";
+import type { Background, Course, Item, PerBackground, Resource, Track } from "@/data/types";
 import type { Prefs, ProgressState } from "./progress";
 
 export const XP = { topic: 10, resource: 25, optionalResource: 15, exercise: 50, project: 80, exit: 40, question: 20 } as const;
@@ -12,24 +12,67 @@ export const counted = (r: Resource, bg: Background) => r.c === 1 && (!r.w || r.
 export const round5 = (x: number) => Math.max(5, Math.round(x / 5) * 5);
 export const fmtH = (x: number) => (Math.round(x * 10) / 10).toString();
 
-/** Hours for a course: learn = counted core resources, build = exercises + project, total adds a 15% buffer. */
-export function courseHours(c: Course, bg: Background) {
-  const learn = c.res.reduce((a, r) => a + (counted(r, bg) ? r.h : 0), 0);
-  const ex = hv(c.xh, bg);
-  const pr = c.proj ? hv(c.proj.h, bg) : 0;
+/** The two career tracks. Same courses and item ids; the sprint uses a curated cut of each course. */
+export const TRACKS: Record<Track, { name: string; short: string; blurb: string }> = {
+  sprint: { name: "3-month sprint", short: "Sprint", blurb: "The essentials of every course, curated to fit about 13 weeks at 15 hours a week." },
+  full: { name: "Full program", short: "Full", blurb: "Every resource, exercise and project, for depth. About a year at 15 hours a week." },
+};
+
+/** Is item i of the given kind part of this track? Ticks are shared between tracks because ids don't change. */
+export function inTrack(c: Course, kind: "resource" | "exercise" | "project" | "exit", i: number, track: Track = "full") {
+  if (track === "full") {
+    if (kind === "resource") return !c.fullSkip?.res?.includes(i);
+    if (kind === "exercise") return !c.fullSkip?.ex?.includes(i);
+    return true;
+  }
+  const sp = c.sprint;
+  if (!sp) return kind === "resource" ? !c.fullSkip?.res?.includes(i) : kind === "exercise" ? !c.fullSkip?.ex?.includes(i) : true;
+  if (kind === "resource") return sp.res.includes(i);
+  if (kind === "exercise") return sp.ex.includes(i);
+  if (kind === "project") return Boolean(sp.proj?.a.includes(i));
+  return sp.exit.includes(i);
+}
+
+/** Resource counts toward hours/progress: core (or picked for the sprint) and meant for this background. */
+export function countedIn(c: Course, i: number, bg: Background, track: Track = "full") {
+  const r = c.res[i];
+  if (!r || !inTrack(c, "resource", i, track)) return false;
+  const audience = !r.w || r.w.includes(bg[0]);
+  return (track === "sprint" && c.sprint ? true : r.c === 1) && audience;
+}
+
+/** The course project as it applies to a track (null when the sprint drops it). */
+export function courseProject(c: Course, track: Track = "full") {
+  if (!c.proj) return null;
+  if (track === "sprint" && c.sprint) {
+    if (!c.sprint.proj) return null;
+    return { ...c.proj, h: c.sprint.proj.h, a: c.proj.a.filter((_, i) => c.sprint!.proj!.a.includes(i)) };
+  }
+  return c.proj;
+}
+
+/** Hours for a course: learn = counted resource hours, build = exercises + project, total adds a 15% buffer. */
+export function courseHours(c: Course, bg: Background, track: Track = "full") {
+  const learn = c.res.reduce((a, _r, i) => a + (countedIn(c, i, bg, track) ? c.res[i].h : 0), 0);
+  const sp = track === "sprint" ? c.sprint : undefined;
+  const ex = hv(sp ? sp.xh : c.xh, bg);
+  const pr = sp ? (sp.proj ? hv(sp.proj.h, bg) : 0) : c.proj ? hv(c.proj.h, bg) : 0;
   return { learn, ex, pr, total: round5((learn + ex + pr) * BUFFER) };
 }
 
-/** Every checkable item in a course, in syllabus order. Optional resources are included but flagged. */
-export function courseItems(c: Course, bg: Background): (Item & { optional?: boolean; counted: boolean })[] {
+/** Every checkable item in a course for a track, in syllabus order. Optional resources are included but flagged. */
+export function courseItems(c: Course, bg: Background, track: Track = "full"): (Item & { optional?: boolean; counted: boolean })[] {
   const out: (Item & { optional?: boolean; counted: boolean })[] = [];
+  const sprintCut = track === "sprint" && Boolean(c.sprint);
   c.topics.forEach((t, i) => out.push({ id: `${c.id}-t${i}`, kind: "topic", label: t, xp: XP.topic, courseId: c.id, counted: true }));
-  c.res.forEach((r, i) =>
-    out.push({ id: `${c.id}-r${i}`, kind: "resource", label: r.t, xp: r.c ? XP.resource : XP.optionalResource, courseId: c.id, optional: !r.c, counted: counted(r, bg) }),
-  );
-  c.ex.forEach((t, i) => out.push({ id: `${c.id}-x${i}`, kind: "exercise", label: t, xp: XP.exercise, courseId: c.id, counted: true }));
-  c.proj?.a.forEach((t, i) => out.push({ id: `${c.id}-a${i}`, kind: "project", label: t, xp: XP.project, courseId: c.id, counted: true }));
-  c.exit.forEach((t, i) => out.push({ id: `${c.id}-e${i}`, kind: "exit", label: t, xp: XP.exit, courseId: c.id, counted: true }));
+  c.res.forEach((r, i) => {
+    if (!inTrack(c, "resource", i, track)) return;
+    const optional = sprintCut ? false : !r.c;
+    out.push({ id: `${c.id}-r${i}`, kind: "resource", label: r.t, xp: r.c ? XP.resource : XP.optionalResource, courseId: c.id, optional, counted: countedIn(c, i, bg, track) });
+  });
+  c.ex.forEach((t, i) => inTrack(c, "exercise", i, track) && out.push({ id: `${c.id}-x${i}`, kind: "exercise", label: t, xp: XP.exercise, courseId: c.id, counted: true }));
+  c.proj?.a.forEach((t, i) => inTrack(c, "project", i, track) && out.push({ id: `${c.id}-a${i}`, kind: "project", label: t, xp: XP.project, courseId: c.id, counted: true }));
+  c.exit.forEach((t, i) => inTrack(c, "exit", i, track) && out.push({ id: `${c.id}-e${i}`, kind: "exit", label: t, xp: XP.exit, courseId: c.id, counted: true }));
   return out;
 }
 
@@ -50,12 +93,13 @@ export function xpForId(id: string): number {
 export const isDone = (s: ProgressState, id: string) => Boolean(s.done[id]);
 
 /** A course is finished when its whole self-test (exit criteria) is ticked. */
-export const isFinished = (c: Course, s: ProgressState) => c.exit.every((_, i) => isDone(s, `${c.id}-e${i}`));
+export const isFinished = (c: Course, s: ProgressState) => c.exit.every((_, i) => !inTrack(c, "exit", i, s.prefs.track) || isDone(s, `${c.id}-e${i}`));
 
 export function courseProgress(c: Course, s: ProgressState) {
-  const items = courseItems(c, s.prefs.bg).filter((i) => i.counted && !i.optional);
+  const all = courseItems(c, s.prefs.bg, s.prefs.track);
+  const items = all.filter((i) => i.counted && !i.optional);
   const done = items.filter((i) => isDone(s, i.id)).length;
-  const xpEarned = courseItems(c, s.prefs.bg).reduce((a, i) => a + (isDone(s, i.id) ? i.xp : 0), 0);
+  const xpEarned = all.reduce((a, i) => a + (isDone(s, i.id) ? i.xp : 0), 0);
   const xpTotal = items.reduce((a, i) => a + i.xp, 0);
   const finished = isFinished(c, s);
   const started = done > 0;
@@ -73,7 +117,7 @@ export function nextUp(s: ProgressState, n = 4) {
   const c = currentCourse(s);
   if (!c) return [];
   const order = ["resource", "exercise", "project", "exit"];
-  return courseItems(c, s.prefs.bg)
+  return courseItems(c, s.prefs.bg, s.prefs.track)
     .filter((i) => i.counted && !i.optional && order.includes(i.kind) && !isDone(s, i.id))
     .sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind))
     .slice(0, n)
@@ -149,7 +193,7 @@ export function timeline(p: Prefs) {
   const start = parseDay(p.start || todayKey());
   let acc = 0;
   const rows: TimelineRow[] = planCourses(p).map((c) => {
-    const hours = courseHours(c, p.bg).total;
+    const hours = courseHours(c, p.bg, p.track).total;
     const r = { course: c, hours, startHour: acc, start: addDays(start, (acc / p.hpw) * 7), end: addDays(start, ((acc + hours) / p.hpw) * 7), weeks: hours / p.hpw };
     acc += hours;
     return r;
@@ -161,16 +205,17 @@ export function timeline(p: Prefs) {
 }
 
 /** Syllabus chapters for a course page. */
-export function chapters(c: Course, bg: Background) {
-  const h = courseHours(c, bg);
-  const items = courseItems(c, bg);
+export function chapters(c: Course, bg: Background, track: Track = "full") {
+  const h = courseHours(c, bg, track);
+  const items = courseItems(c, bg, track);
+  const proj = courseProject(c, track);
   const pick = (k: Item["kind"]) => items.filter((i) => i.kind === k);
   const list = [
     { key: "concepts", title: "Core concepts", description: "What you need to understand, not just recognise.", items: pick("topic"), hours: null as number | null },
-    { key: "resources", title: "Learn: guided resources", description: "Hand-picked courses, docs, videos and books. Core first, optional for depth.", items: pick("resource"), hours: h.learn },
+    { key: "resources", title: "Learn: guided resources", description: track === "sprint" && c.sprint ? "The essential reads and videos for the 3-month sprint." : "Hand-picked courses, docs, videos and books. Core first, optional for depth.", items: pick("resource"), hours: h.learn },
     { key: "exercises", title: "Practice: exercises", description: "Short, focused builds that make the concepts stick.", items: pick("exercise"), hours: h.ex },
   ];
-  if (c.proj) list.push({ key: "project", title: `Project: ${c.proj.t}`, description: c.proj.d, items: pick("project"), hours: h.pr });
+  if (proj) list.push({ key: "project", title: `Project: ${proj.t}`, description: proj.d, items: pick("project"), hours: h.pr });
   list.push({ key: "assessment", title: "Assessment: ready to move on?", description: "Tick every line honestly. Finishing it completes the course.", items: pick("exit"), hours: null });
   return list;
 }

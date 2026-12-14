@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { Layers, ListChecks } from "lucide-react";
 import { SectionTitle } from "@/components/ui";
 import { Flashcards } from "./flashcards";
 import { QuestionBrowser } from "./question-browser";
@@ -16,8 +17,9 @@ export function PracticeWorkspace() {
 
   return (
     <>
-      <section id="deck" aria-labelledby="deck-title" className="mt-12">
+      <section id="deck" aria-labelledby="deck-title" className="mt-10">
         <SectionTitle
+          icon={<Layers size={20} aria-hidden className="text-muted" />}
           title={
             <span id="deck-title" tabIndex={-1} className="rounded-md">
               Flashcards
@@ -27,8 +29,12 @@ export function PracticeWorkspace() {
         />
         <Flashcards key={deckStart.n} initialCategory={deckStart.category} />
       </section>
-      <section aria-labelledby="browse-title" className="mt-14">
-        <SectionTitle title={<span id="browse-title">Browse all questions</span>} subtitle="Every question by category. Open one to read the model answer." />
+      <section id="browse" aria-labelledby="browse-title" className="mt-12">
+        <SectionTitle
+          icon={<ListChecks size={20} aria-hidden className="text-muted" />}
+          title={<span id="browse-title">Browse all questions</span>}
+          subtitle="Every question by category. Open a row to read the model answer and rate it."
+        />
         <QuestionBrowser onPractice={practice} />
       </section>
     </>

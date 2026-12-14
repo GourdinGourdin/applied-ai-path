@@ -1,7 +1,7 @@
 "use client";
 import { useId, useState } from "react";
 import { Info, RotateCcw } from "lucide-react";
-import { Button, Card, cn } from "@/components/ui";
+import { Button, Card, Eyebrow, cn } from "@/components/ui";
 import { costExample } from "@/data/raw";
 import { DAYS_PER_MONTH, PEAK_FACTOR, SECONDS_PER_DAY, computeCost, defaultCostInputs, fmtCompact, fmtNum, fmtPrice, fmtRate, fmtUsd, fmtUsdSmall, type CostInputs } from "./cost";
 
@@ -20,9 +20,9 @@ const groups: { title: string; fields: Field[] }[] = [
   {
     title: "Traffic",
     fields: [
-      { key: "dailyUsers", label: "Daily active users", step: 1000 },
-      { key: "conversationsPerUser", label: "Conversations per user", step: 1, hint: "Per user, per day" },
-      { key: "turnsPerConversation", label: "Turns per conversation", step: 1, hint: "Each turn is one model request" },
+      { key: "dailyUsers", label: "Daily active users", step: 1000, suffix: "users" },
+      { key: "conversationsPerUser", label: "Conversations per user", step: 1, suffix: "a day" },
+      { key: "turnsPerConversation", label: "Turns per conversation", step: 1, suffix: "turns", hint: "Each turn is one model request" },
     ],
   },
   {
@@ -34,18 +34,18 @@ const groups: { title: string; fields: Field[] }[] = [
     ],
   },
   {
-    title: "Prices, $ per million tokens",
+    title: "Prices",
     fields: [
-      { key: "largeIn", label: "Large model input", step: 0.25, prefix: "$" },
-      { key: "largeOut", label: "Large model output", step: 0.25, prefix: "$" },
-      { key: "smallIn", label: "Small model input", step: 0.05, prefix: "$" },
-      { key: "smallOut", label: "Small model output", step: 0.05, prefix: "$" },
+      { key: "largeIn", label: "Large model input", step: 0.25, prefix: "$", suffix: "per 1M tokens" },
+      { key: "largeOut", label: "Large model output", step: 0.25, prefix: "$", suffix: "per 1M tokens" },
+      { key: "smallIn", label: "Small model input", step: 0.05, prefix: "$", suffix: "per 1M tokens" },
+      { key: "smallOut", label: "Small model output", step: 0.05, prefix: "$", suffix: "per 1M tokens" },
     ],
   },
   {
     title: "Optimizations",
     fields: [
-      { key: "cachedDiscount", label: "Cached input price", step: 0.05, max: 1, suffix: "× input", hint: "Fraction of the normal input price, from 0 to 1" },
+      { key: "cachedDiscount", label: "Cached input price", step: 0.05, max: 1, suffix: "× input price", hint: "Fraction of the normal input price, from 0 to 1" },
       { key: "routedShare", label: "Routed to the small model", step: 5, max: 100, suffix: "%", hint: "Share of requests the router sends to the small model" },
     ],
   },
@@ -69,12 +69,17 @@ function NumberField({ field, value, onChange }: { field: Field; value: string; 
   const describedBy = [field.hint && `${id}-hint`, !valid && `${id}-error`].filter(Boolean).join(" ") || undefined;
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="block text-sm leading-snug font-medium">
+      <label htmlFor={id} className="block text-sm leading-snug font-semibold">
         {field.label}
       </label>
-      <div className="relative mt-1.5">
+      <div
+        className={cn(
+          "mt-1.5 flex h-11 items-center rounded-md border bg-surface transition-colors focus-within:[outline-offset:2px] focus-within:[outline:2px_solid_var(--focus)]",
+          valid ? "border-line hover:border-line-strong" : "border-bad",
+        )}
+      >
         {field.prefix && (
-          <span aria-hidden className="pointer-events-none absolute inset-y-0 left-3 grid place-items-center text-muted">
+          <span aria-hidden className="pl-3 text-muted">
             {field.prefix}
           </span>
         )}
@@ -90,14 +95,12 @@ function NumberField({ field, value, onChange }: { field: Field; value: string; 
           aria-invalid={!valid || undefined}
           aria-describedby={describedBy}
           className={cn(
-            "h-11 w-full rounded-xl border bg-bg px-3 text-[15px] tabular-nums transition-colors [appearance:textfield] hover:border-fg/40 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
-            field.prefix && "pl-7",
-            field.suffix && (field.suffix.length > 2 ? "pr-20" : "pr-9"),
-            valid ? "border-line" : "border-bad",
+            "h-full w-full min-w-0 flex-1 bg-transparent px-3 text-[15px] tabular-nums !outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+            field.prefix && "pl-1",
           )}
         />
         {field.suffix && (
-          <span aria-hidden className="pointer-events-none absolute inset-y-0 right-3 grid place-items-center text-sm text-muted">
+          <span aria-hidden className="flex shrink-0 items-center self-stretch border-l border-line px-3 text-[13px] whitespace-nowrap text-muted">
             {field.suffix}
           </span>
         )}
@@ -116,7 +119,8 @@ function NumberField({ field, value, onChange }: { field: Field; value: string; 
   );
 }
 
-const barTone = ["bg-muted/45", "bg-muted", "bg-fg"];
+/** Baseline in ink, caching in a lighter ink, routing (the recommendation) in the accent. Dark theme swaps the inks for light neutrals so they show on navy. */
+const barTone = ["bg-ink dark:bg-fg/85", "bg-ink-3 dark:bg-muted", "bg-accent"];
 
 /** Interactive version of the worked cost estimate for a support assistant. */
 export function CostCalculator() {
@@ -145,85 +149,87 @@ export function CostCalculator() {
   ];
 
   return (
-    <Card className="overflow-hidden">
-      <div className="grid xl:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]">
-        <form className="min-w-0 p-5 sm:p-6 lg:p-8" onSubmit={(e) => e.preventDefault()} aria-labelledby="cost-inputs-title">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 id="cost-inputs-title" className="text-lg font-bold tracking-tight">
-                Assumptions
-              </h3>
-              <p className="text-sm text-muted">{pristine ? "Showing the worked example" : "Your own numbers"}</p>
+    <div className="space-y-4">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_23rem]">
+        <Card className="min-w-0">
+          <form className="p-5 sm:p-6" onSubmit={(e) => e.preventDefault()} aria-labelledby="cost-inputs-title">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <Eyebrow>{pristine ? "Worked example" : "Your own numbers"}</Eyebrow>
+                <h3 id="cost-inputs-title" className="mt-0.5 text-lg font-bold tracking-tight">
+                  Assumptions
+                </h3>
+              </div>
+              <Button variant="secondary" size="sm" className="h-10" onClick={() => setForm(defaults)}>
+                <RotateCcw size={16} aria-hidden /> Reset to example
+              </Button>
             </div>
-            <Button variant="secondary" onClick={() => setForm(defaults)}>
-              <RotateCcw size={16} aria-hidden /> Reset to example
-            </Button>
-          </div>
-          <div className="mt-5 space-y-7">
-            {groups.map((g) => (
-              <fieldset key={g.title} className="min-w-0">
-                <legend className="text-sm font-bold">{g.title}</legend>
-                <div className="mt-3 grid gap-4 sm:grid-cols-2">
-                  {g.fields.map((f) => (
-                    <div key={f.key} className="min-w-0">
-                      <NumberField field={f} value={form[f.key]} onChange={set(f.key)} />
-                      {f.key === "routedShare" && (
-                        <input
-                          type="range"
-                          min={0}
-                          max={100}
-                          step={5}
-                          value={Math.round(x.routedShare * 100)}
-                          onChange={(e) => set("routedShare")(e.target.value)}
-                          aria-label="Routed to the small model, slider"
-                          aria-valuetext={`${Math.round(x.routedShare * 100)}%`}
-                          className="mt-1 h-11 w-full cursor-pointer accent-fg"
-                        />
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </fieldset>
-            ))}
-          </div>
-          {r.prefixClamped && (
-            <p className="mt-5 flex gap-2 rounded-xl bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">
-              <Info size={16} aria-hidden className="mt-0.5 shrink-0" />
-              The cached prefix is larger than the input, so the estimate caches the whole input ({fmtNum(x.inputTokens)} tokens).
-            </p>
-          )}
-        </form>
+            <div className="mt-2 divide-y divide-line">
+              {groups.map((g) => (
+                <fieldset key={g.title} className="min-w-0 py-5 last:pb-0">
+                  <legend className="eyebrow">{g.title}</legend>
+                  <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                    {g.fields.map((f) => (
+                      <div key={f.key} className="min-w-0">
+                        <NumberField field={f} value={form[f.key]} onChange={set(f.key)} />
+                        {f.key === "routedShare" && (
+                          <input
+                            type="range"
+                            min={0}
+                            max={100}
+                            step={5}
+                            value={Math.round(x.routedShare * 100)}
+                            onChange={(e) => set("routedShare")(e.target.value)}
+                            aria-label="Routed to the small model, slider"
+                            aria-valuetext={`${Math.round(x.routedShare * 100)}%`}
+                            className="mt-1 h-10 w-full cursor-pointer accent-[var(--accent)]"
+                          />
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+            </div>
+            {r.prefixClamped && (
+              <p className="mt-5 flex gap-2 rounded-md bg-warn/10 p-3 text-sm text-warn">
+                <Info size={16} aria-hidden className="mt-0.5 shrink-0" />
+                The cached prefix is larger than the input, so the estimate caches the whole input ({fmtNum(x.inputTokens)} tokens).
+              </p>
+            )}
+          </form>
+        </Card>
 
-        <div className="min-w-0 border-t border-line bg-surface-2/40 p-5 sm:p-6 lg:p-8 xl:border-t-0 xl:border-l">
-          <h3 className="text-lg font-bold tracking-tight">Results</h3>
+        <Card className="min-w-0 p-5 sm:p-6 xl:sticky xl:top-24">
+          <Eyebrow>Results · {DAYS_PER_MONTH}-day month</Eyebrow>
+          <h3 className="mt-0.5 text-lg font-bold tracking-tight">Monthly cost</h3>
           <p className="sr-only" aria-live="polite" aria-atomic="true">
             {`Monthly cost: baseline ${fmtUsd(r.baseline.monthly)}, with caching ${fmtUsd(r.caching.monthly)}, with routing ${fmtUsd(r.routing.monthly)}.`}
           </p>
-          <dl className="mt-4 grid grid-cols-3 gap-2">
+          <dl className="mt-4 grid grid-cols-3 divide-x divide-line rounded-md border border-line">
             {[
               ["Requests a day", fmtCompact(r.requestsPerDay)],
-              ["Average req/s", fmtRate(r.avgRps)],
-              [`Peak req/s, ~${PEAK_FACTOR}×`, fmtRate(r.peakRps)],
+              ["Avg req/s", fmtRate(r.avgRps)],
+              [`Peak, ~${PEAK_FACTOR}×`, fmtRate(r.peakRps)],
             ].map(([label, value]) => (
-              <div key={label} className="min-w-0 rounded-xl border border-line bg-surface p-3">
-                <dt className="text-xs leading-tight text-muted">{label}</dt>
-                <dd className="mt-1 truncate text-xl font-bold tracking-tight tabular-nums">{value}</dd>
+              <div key={label} className="min-w-0 px-3 py-2.5">
+                <dt className="truncate text-xs text-muted">{label}</dt>
+                <dd className="mt-0.5 truncate text-lg font-bold tracking-tight tabular-nums">{value}</dd>
               </div>
             ))}
           </dl>
 
-          <h4 className="mt-6 text-sm font-semibold">Monthly cost ({DAYS_PER_MONTH} days)</h4>
-          <ul className="mt-3 space-y-4">
+          <ul className="mt-5 space-y-4">
             {rows.map((row, i) => (
               <li key={row.label}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
-                  <span className="font-medium">{row.label}</span>
+                  <span className="font-semibold">{row.label}</span>
                   <span className="tabular-nums">
                     <span className="text-base font-bold">{fmtUsd(row.monthly)}</span>
-                    <span className="text-muted">/month</span>
+                    <span className="text-muted">/mo</span>
                   </span>
                 </div>
-                <div className="mt-1.5 h-3 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
                   <div className={cn("h-full rounded-full transition-[width] duration-300", barTone[i])} style={{ width: `${(row.monthly / max) * 100}%` }} />
                 </div>
                 <div className="mt-1 flex flex-wrap justify-between gap-x-3 text-xs text-muted tabular-nums">
@@ -234,19 +240,21 @@ export function CostCalculator() {
             ))}
           </ul>
 
-          <div className="mt-6 rounded-2xl bg-brand p-5 text-brand-ink">
-            <div className="text-4xl font-bold tracking-tight tabular-nums">{Math.abs(saving)}%</div>
-            <div className="mt-1 font-semibold">{saving >= 0 ? "below baseline" : "above baseline"} with caching and routing</div>
-            <div className="mt-0.5 text-sm opacity-80 tabular-nums">
-              {fmtUsd(Math.abs(r.baseline.monthly - r.routing.monthly))} {saving >= 0 ? "saved" : "extra"} a month
+          <div className="mt-5 flex items-center gap-4 rounded-lg bg-surface-2 p-4">
+            <div className="text-3xl font-bold tracking-tight text-accent-text tabular-nums">{Math.abs(saving)}%</div>
+            <div className="min-w-0 text-sm leading-snug">
+              <div className="font-semibold">{saving >= 0 ? "Below baseline" : "Above baseline"} with caching and routing</div>
+              <div className="text-muted tabular-nums">
+                {fmtUsd(Math.abs(r.baseline.monthly - r.routing.monthly))} {saving >= 0 ? "saved" : "extra"} a month
+              </div>
             </div>
           </div>
-        </div>
+        </Card>
       </div>
 
-      <div className="border-t border-line p-5 sm:p-6 lg:p-8">
-        <h3 className="text-sm font-semibold">How it&apos;s calculated</h3>
-        <ol className="mt-3 space-y-2 rounded-xl bg-surface-2 p-4 font-mono text-[13px] leading-relaxed [overflow-wrap:anywhere]">
+      <Card className="p-5 sm:p-6">
+        <Eyebrow>How it&apos;s calculated</Eyebrow>
+        <ol className="mt-3 space-y-1.5 rounded-md bg-surface-2 p-4 font-mono text-[13px] leading-relaxed [overflow-wrap:anywhere]">
           {formulas.map((line) => (
             <li key={line}>{line}</li>
           ))}
@@ -263,7 +271,7 @@ export function CostCalculator() {
             </span>
           </p>
         </div>
-      </div>
-    </Card>
+      </Card>
+    </div>
   );
 }

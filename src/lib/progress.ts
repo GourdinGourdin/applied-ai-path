@@ -1,7 +1,7 @@
 "use client";
 // Learner progress, kept in localStorage and shared through a tiny external store.
 import { useSyncExternalStore } from "react";
-import type { Background } from "@/data/types";
+import type { Background, Track } from "@/data/types";
 import { xpForId } from "./curriculum";
 
 export interface Prefs {
@@ -14,6 +14,8 @@ export interface Prefs {
   fast: boolean;
   /** daily XP goal */
   dailyGoal: number;
+  /** "sprint" = 3-month track (default), "full" = the complete program */
+  track: Track;
 }
 
 export interface ProgressState {
@@ -28,7 +30,7 @@ export interface ProgressState {
 }
 
 const KEY = "aap-progress-v1";
-export const defaultPrefs: Prefs = { bg: "some", hpw: 15, start: "", fast: false, dailyGoal: 100 };
+export const defaultPrefs: Prefs = { bg: "some", hpw: 15, start: "", fast: false, dailyGoal: 100, track: "sprint" };
 const empty = (): ProgressState => ({ v: 1, done: {}, practice: {}, xpLog: {}, prefs: { ...defaultPrefs } });
 const SERVER: ProgressState = empty();
 

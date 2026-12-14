@@ -9,10 +9,11 @@ const links = [
   { href: "/courses", label: "Courses" },
   { href: "/track", label: "Career track" },
   { href: "/practice", label: "Practice" },
+  { href: "/projects", label: "Projects" },
   { href: "/resources", label: "Resources" },
 ];
 
-/** Public site header: logo, primary links, theme switch and the main call to action. */
+/** Public site header: surface bar with logo, links, theme switch and the two calls to action. */
 export function LandingHeader() {
   const [open, setOpen] = useState(false);
   const menuId = useId();
@@ -27,45 +28,51 @@ export function LandingHeader() {
   }, [open]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-surface/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:px-6 lg:px-8">
+    <header className="sticky top-0 z-40 border-b border-line bg-surface">
+      <div className="mx-auto flex h-16 max-w-[1180px] items-center gap-2 px-4 sm:px-6 lg:px-10">
         <Logo />
-        <nav aria-label="Main" className="ml-8 hidden items-center gap-1 md:flex">
+        <nav aria-label="Main" className="ml-6 hidden items-center gap-0.5 lg:flex">
           {links.map((l) => (
-            <Link key={l.href} href={l.href} className="inline-flex h-10 items-center rounded-lg px-3 text-[15px] font-medium text-muted transition-colors hover:bg-surface-2 hover:text-fg">
+            <Link key={l.href} href={l.href} className="inline-flex h-10 items-center rounded-md px-3 text-[15px] font-semibold text-fg transition-colors hover:bg-surface-2">
               {l.label}
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-1 sm:gap-2">
+        <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <ThemeToggle />
-          <div className="hidden sm:block">
-            <Button href="/dashboard">
-              Start learning <ArrowRight size={16} />
-            </Button>
-          </div>
+          <Button href="/courses" variant="secondary" size="sm" className="hidden md:inline-flex">
+            Browse courses
+          </Button>
+          <Button href="/dashboard" size="sm" className="hidden sm:inline-flex">
+            Start learning <ArrowRight size={16} aria-hidden />
+          </Button>
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-controls={menuId}
             aria-label={open ? "Close menu" : "Open menu"}
-            className="grid size-11 place-items-center rounded-xl text-fg hover:bg-surface-2 md:hidden"
+            className="grid size-10 place-items-center rounded-md text-fg hover:bg-surface-2 lg:hidden"
           >
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
       </div>
-      <div id={menuId} hidden={!open} className="border-t border-line bg-surface md:hidden">
-        <nav aria-label="Main menu" className="mx-auto flex max-w-6xl flex-col px-4 py-3 sm:px-6">
+      <div id={menuId} hidden={!open} className="border-t border-line bg-surface lg:hidden">
+        <nav aria-label="Main menu" className="mx-auto flex max-w-[1180px] flex-col px-4 py-3 sm:px-6">
           {links.map((l) => (
-            <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="flex h-12 items-center rounded-xl px-3 text-base font-medium hover:bg-surface-2">
+            <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="flex h-11 items-center rounded-md px-3 text-base font-semibold hover:bg-surface-2">
               {l.label}
             </Link>
           ))}
-          <Button href="/dashboard" size="lg" className="mt-2 w-full sm:hidden">
-            Start learning <ArrowRight size={16} />
-          </Button>
+          <div className="mt-3 grid gap-2 border-t border-line pt-3 sm:grid-cols-2 md:hidden">
+            <Button href="/courses" variant="secondary">
+              Browse courses
+            </Button>
+            <Button href="/dashboard" className="sm:hidden">
+              Start learning <ArrowRight size={16} aria-hidden />
+            </Button>
+          </div>
         </nav>
       </div>
     </header>

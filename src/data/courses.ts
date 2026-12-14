@@ -2,7 +2,7 @@ import { rawCourses } from "./raw";
 import type { Course, IconKey, Level } from "./types";
 
 const meta: Record<string, { slug: string; level: Level; color: string; icon: IconKey; skills: string[] }> = {
-  p0: { slug: "orientation", level: "Beginner", color: "#EAB308", icon: "compass", skills: ["Dev setup", "API keys", "The AI engineer role"] },
+  p0: { slug: "orientation", level: "Beginner", color: "#6366F1", icon: "compass", skills: ["Dev setup", "API keys", "The AI engineer role"] },
   p1: { slug: "software-foundations", level: "Beginner", color: "#3B82F6", icon: "code", skills: ["Python", "FastAPI", "SQL", "Docker", "Testing"] },
   p2: { slug: "how-llms-work", level: "Beginner", color: "#8B5CF6", icon: "brain", skills: ["Transformers", "Embeddings", "Tokenization", "Sampling"] },
   p3: { slug: "llm-apis", level: "Intermediate", color: "#10B981", icon: "plug", skills: ["Prompting", "Structured outputs", "Streaming", "Caching"] },

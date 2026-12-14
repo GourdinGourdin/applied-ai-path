@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { Route } from "lucide-react";
 import { courses } from "@/data/courses";
-import { Button, Page, PageHeader } from "@/components/ui";
+import { Page, PageHero } from "@/components/ui";
+import { ArtLoop } from "@/components/illustrations";
 import { CourseCatalog } from "@/components/course/catalog";
 
 export const metadata: Metadata = {
@@ -12,16 +12,9 @@ export const metadata: Metadata = {
 export default function CoursesPage() {
   return (
     <Page>
-      <PageHeader
-        kicker={`${courses.length} courses · Applied AI engineer track`}
-        title="Courses"
-        subtitle="Every course in the track, from orientation to the job hunt. Each pairs hand-picked resources with hands-on exercises and a self-test, and most end in a portfolio project."
-        actions={
-          <Button href="/track" variant="secondary">
-            <Route size={16} /> View career track
-          </Button>
-        }
-      />
+      <PageHero title="Courses" tag="Hands-on learning" art={<ArtLoop />}>
+        All {courses.length} courses in the applied AI engineer track, from orientation to the job hunt. Each pairs hand-picked resources with exercises and a self-test, and most end in a portfolio project.
+      </PageHero>
       <CourseCatalog />
     </Page>
   );

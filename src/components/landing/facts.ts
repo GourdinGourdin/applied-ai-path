@@ -1,7 +1,7 @@
 // Key numbers for the marketing page, computed from the curriculum data (server-safe, no React).
 import { designPrompts, portfolio } from "@/data/content";
-import type { Background, Course, Level } from "@/data/types";
-import { XP, allQuestions, courseHours, courses } from "@/lib/curriculum";
+import type { Background, Course } from "@/data/types";
+import { XP, allQuestions, courseHours, courseItems, courses } from "@/lib/curriculum";
 
 /** Background the headline numbers are quoted for. */
 export const FACT_BG: Background = "some";
@@ -26,21 +26,18 @@ export const facts = {
   firstCourseHours: courseHours(courses[0], FACT_BG).total,
 };
 
-export const levels: { level: Level; title: string; blurb: string }[] = [
-  { level: "Beginner", title: "Foundations", blurb: "The software and model basics every later course builds on." },
-  { level: "Intermediate", title: "Core applied AI", blurb: "The daily work: calling models well, measuring them, grounding them in data." },
-  { level: "Advanced", title: "Advanced systems and career", blurb: "Agents, production, open models, system design and the job hunt." },
-];
-
-export const coursesAtLevel = (level: Level) => courses.filter((c) => c.level === level);
 export const hoursFor = (c: Course) => courseHours(c, FACT_BG).total;
+export const fmt = (n: number) => n.toLocaleString("en-US");
 
-/** The very first thing a new learner does, shown in the hero preview. */
-const firstRes = courses[0].res.find((r) => r.c === 1) ?? courses[0].res[0];
-export const firstItem = {
-  course: courses[0],
-  title: firstRes.t,
-  source: firstRes.s,
-  minutes: Math.round(firstRes.h * 60),
-  xp: XP.resource,
+/** Course 0 as it looks on day one, used by the product preview in the hero. */
+const first = courses[0];
+const firstItems = courseItems(first, FACT_BG).filter((i) => i.counted && !i.optional);
+export const preview = {
+  course: first,
+  totalItems: firstItems.length,
+  /** The first core resources of course 0, with their real source and length. */
+  nextUp: first.res
+    .filter((r) => r.c === 1)
+    .slice(0, 3)
+    .map((r) => ({ title: r.t, source: r.s, minutes: Math.round(r.h * 60), xp: XP.resource })),
 };

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Page, PageHeader } from "@/components/ui";
+import { ArtBlocks } from "@/components/illustrations";
+import { Page, PageHero } from "@/components/ui";
 import { portfolioProjects } from "@/components/projects/data";
 import { ProjectTips } from "@/components/projects/project-tips";
 import { LearningProjects, PortfolioGallery, ProjectStats } from "@/components/projects/projects-view";
@@ -11,19 +12,16 @@ export const metadata: Metadata = {
 
 export default function ProjectsPage() {
   return (
-    <Page className="space-y-10">
-      <PageHeader
-        kicker="Portfolio"
-        title="Projects"
-        subtitle={`${portfolioProjects.length} portfolio projects, built one after another across the track. Each has acceptance criteria: tick them as you meet them and the project counts as complete.`}
-      >
-        <div className="mt-6">
-          <ProjectStats />
-        </div>
-      </PageHeader>
-      <PortfolioGallery />
-      <ProjectTips />
-      <LearningProjects />
+    <Page>
+      <PageHero eyebrow="Real world projects" title="Portfolio projects" tag={`${portfolioProjects.length} projects`} art={<ArtBlocks />}>
+        Built one after another across the track. Each has acceptance criteria: tick them as you meet them and the project counts as complete.
+      </PageHero>
+      <div className="space-y-10">
+        <ProjectStats />
+        <PortfolioGallery />
+        <ProjectTips />
+        <LearningProjects />
+      </div>
     </Page>
   );
 }

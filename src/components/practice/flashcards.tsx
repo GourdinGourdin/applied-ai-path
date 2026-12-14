@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Eye, Keyboard, ListOrdered, RotateCcw, Shuffle, Trophy } from "lucide-react";
-import { Button, Card, Pill, cn } from "@/components/ui";
+import { ArrowLeft, ArrowRight, Check, Eye, ListOrdered, RotateCcw, Shuffle, Trophy } from "lucide-react";
+import { Button, Card, Chip, Eyebrow, ProgressBar, cn } from "@/components/ui";
 import { XP, allQuestions } from "@/lib/curriculum";
 import { useProgress } from "@/lib/progress";
 import { ALL, Kbd, StatusPill, categories, questionById, rateQuestion, statusOf, type Rating } from "./shared";
@@ -28,15 +28,15 @@ const shortcuts: [string, string[]][] = [
   ["Review again", ["2"]],
   ["Previous or next card", ["←", "→"]],
 ];
-const toolBtn = "inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-surface px-3.5 text-sm font-semibold transition-colors hover:bg-surface-2";
+const toolBtn = "inline-flex h-10 items-center gap-2 rounded-md border border-line bg-surface px-3.5 text-sm font-semibold transition-colors hover:border-line-strong hover:bg-surface-2";
 const navBtn =
-  "inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-semibold transition-colors hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex h-10 min-w-10 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-semibold transition-colors hover:bg-surface-2 disabled:pointer-events-none disabled:opacity-40";
 
 function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
   return (
-    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="inline-flex h-11 items-center gap-2.5 rounded-xl px-2.5 text-sm font-semibold transition-colors hover:bg-surface-2">
-      <span aria-hidden className={cn("relative h-6 w-10 shrink-0 rounded-full transition-colors", on ? "bg-ok" : "bg-fg/20")}>
-        <span className={cn("absolute top-0.5 left-0.5 size-5 rounded-full bg-white shadow-sm transition-transform", on && "translate-x-4")} />
+    <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="inline-flex h-10 items-center gap-2.5 rounded-md px-2.5 text-sm font-semibold transition-colors hover:bg-surface-2">
+      <span aria-hidden className={cn("relative h-5 w-9 shrink-0 rounded-full border transition-colors", on ? "border-fg bg-fg" : "border-line-strong bg-surface-3")}>
+        <span className={cn("absolute top-0.5 left-0.5 size-3.5 rounded-full bg-surface transition-transform", on && "translate-x-4")} />
       </span>
       {label}
     </button>
@@ -50,7 +50,7 @@ function Tally({ label, value, total, bar }: { label: string; value: number; tot
         <span>{label}</span>
         <span className="font-semibold tabular-nums">{value}</span>
       </div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3" aria-hidden>
         <div className={cn("h-full rounded-full transition-[width] duration-300", bar)} style={{ width: `${total ? (value / total) * 100 : 0}%` }} />
       </div>
     </div>
@@ -190,29 +190,18 @@ export function Flashcards({ initialCategory = ALL }: { initialCategory?: string
           : `Card ${index + 1} of ${deck.length}. ${current.q}`
         : "";
 
+  const position = finished ? deck.length : index + 1;
+
   return (
     <div ref={rootRef} className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_17rem] xl:gap-6">
       <div className="min-w-0 space-y-4">
         <div className="space-y-3">
           <div role="group" aria-label="Question category" className="flex flex-wrap gap-2">
-            {chips.map((c) => {
-              const active = cat === c.name;
-              return (
-                <button
-                  key={c.name}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => !active && rebuild({ cat: c.name })}
-                  className={cn(
-                    "inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors",
-                    active ? "border-fg bg-fg text-bg" : "border-line bg-surface text-fg hover:border-fg/40 hover:bg-surface-2",
-                  )}
-                >
-                  {c.name}
-                  <span className={cn("rounded-full px-1.5 py-px text-xs tabular-nums", active ? "bg-bg/20" : "bg-surface-2 text-muted")}>{c.count}</span>
-                </button>
-              );
-            })}
+            {chips.map((c) => (
+              <Chip key={c.name} active={cat === c.name} count={c.count} onClick={() => cat !== c.name && rebuild({ cat: c.name })}>
+                {c.name}
+              </Chip>
+            ))}
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <button type="button" className={toolBtn} onClick={() => rebuild({ shuffled: true })}>
@@ -227,37 +216,38 @@ export function Flashcards({ initialCategory = ALL }: { initialCategory?: string
           </div>
         </div>
 
-        <div ref={stageRef} tabIndex={-1} role="group" aria-label="Flashcard" className="overflow-hidden rounded-2xl border border-line bg-surface shadow-[0_1px_3px_rgba(0,0,0,.05)]">
+        <div ref={stageRef} tabIndex={-1} role="group" aria-label="Flashcard" className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
           {!deck.length ? (
             <div className="grid place-items-center px-6 py-14 text-center">
-              <span className="grid size-12 place-items-center rounded-full bg-green-500/15 text-green-700 dark:text-green-400">
+              <span className="grid size-11 place-items-center rounded-md bg-ok-soft text-ok">
                 <Check size={22} aria-hidden />
               </span>
-              <h3 className="mt-4 text-lg font-bold">Nothing left to review here</h3>
-              <p className="mt-1 max-w-sm text-muted">You have mastered every question in {cat === ALL ? "the bank" : cat}. Turn off the filter to practice them all again.</p>
+              <h3 className="mt-4 text-lg font-bold tracking-tight">Nothing left to review here</h3>
+              <p className="mt-1 max-w-sm text-[15px] text-muted">You have mastered every question in {cat === ALL ? "the bank" : cat}. Turn off the filter to practice them all again.</p>
               <Button className="mt-5" onClick={() => rebuild({ onlyPending: false })}>
                 Show all questions
               </Button>
             </div>
           ) : finished ? (
             <div className="px-5 py-10 text-center sm:px-8 sm:py-12">
-              <span className="mx-auto grid size-14 place-items-center rounded-2xl bg-brand text-brand-ink">
-                <Trophy size={26} aria-hidden />
+              <span className="mx-auto grid size-12 place-items-center rounded-md bg-ok-soft text-ok">
+                <Trophy size={24} aria-hidden />
               </span>
-              <h3 className="mt-4 text-2xl font-bold tracking-tight">Deck complete</h3>
-              <p className="mx-auto mt-2 max-w-md text-muted">
+              <Eyebrow className="mt-4">Session summary</Eyebrow>
+              <h3 className="mt-1 text-2xl font-bold tracking-tight">Deck complete</h3>
+              <p className="mx-auto mt-2 max-w-md text-[15px] text-muted">
                 {rated ? `You rated ${rated} of ${deck.length} cards in this session.` : `You went through all ${deck.length} cards without rating them.`}
               </p>
-              <div className="mx-auto mt-6 grid max-w-xs grid-cols-2 gap-3">
-                <div className="rounded-xl bg-green-500/10 p-4">
-                  <div className="text-2xl font-bold tabular-nums text-green-700 dark:text-green-400">{knew}</div>
-                  <div className="text-sm text-muted">Knew it</div>
+              <dl className="mx-auto mt-6 grid max-w-xs grid-cols-2 divide-x divide-line rounded-lg border border-line">
+                <div className="p-4">
+                  <dt className="eyebrow">Knew it</dt>
+                  <dd className="mt-1 text-2xl font-bold text-ok tabular-nums">{knew}</dd>
                 </div>
-                <div className="rounded-xl bg-amber-500/10 p-4">
-                  <div className="text-2xl font-bold tabular-nums text-amber-700 dark:text-amber-400">{toReview.length}</div>
-                  <div className="text-sm text-muted">To review</div>
+                <div className="p-4">
+                  <dt className="eyebrow">To review</dt>
+                  <dd className="mt-1 text-2xl font-bold text-warn tabular-nums">{toReview.length}</dd>
                 </div>
-              </div>
+              </dl>
               <div className="mt-6 flex flex-col justify-center gap-2 sm:flex-row">
                 <Button
                   onClick={() => {
@@ -284,103 +274,111 @@ export function Flashcards({ initialCategory = ALL }: { initialCategory?: string
               </div>
             </div>
           ) : current ? (
-            <>
-              <div className="h-1 bg-surface-2" aria-hidden>
-                <div className="h-full bg-fg transition-[width] duration-300" style={{ width: `${((index + 1) / deck.length) * 100}%` }} />
+            <div className="p-5 sm:p-8">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Eyebrow>{current.category}</Eyebrow>
+                <StatusPill status={statusOf(s.practice, current.id)} />
               </div>
-              <div className="p-5 sm:p-8">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Pill>{current.category}</Pill>
-                  <StatusPill status={statusOf(s.practice, current.id)} />
+              <h3 className="mt-4 text-xl leading-snug font-bold tracking-tight text-balance sm:text-2xl">{current.q}</h3>
+              {revealed ? (
+                <div className="mt-6 rounded-lg border border-line bg-surface-2 p-4 sm:p-5">
+                  <Eyebrow className="flex items-center gap-1.5">
+                    <Eye size={14} aria-hidden /> Model answer
+                  </Eyebrow>
+                  <p className="mt-2 text-[15px] leading-relaxed sm:text-base">{current.a}</p>
                 </div>
-                <h3 className="mt-5 text-xl leading-snug font-bold tracking-tight text-balance sm:text-2xl">{current.q}</h3>
+              ) : (
+                <p className="mt-6 rounded-lg border border-dashed border-line-strong p-4 text-sm leading-relaxed text-muted sm:p-5">
+                  Answer out loud first, as you would in the interview. Then check yourself against the model answer.
+                </p>
+              )}
+              <div className="mt-6 flex flex-col gap-2 sm:flex-row sm:justify-end">
                 {revealed ? (
-                  <div className="mt-6 rounded-xl border border-line bg-surface-2 p-4 sm:p-5">
-                    <div className="flex items-center gap-2 text-sm font-semibold text-muted">
-                      <Eye size={16} aria-hidden /> Model answer
-                    </div>
-                    <p className="mt-2 text-[15px] leading-relaxed sm:text-base">{current.a}</p>
-                  </div>
-                ) : (
-                  <p className="mt-6 rounded-xl border border-dashed border-line p-4 text-sm text-muted sm:p-5">
-                    Answer out loud first, as you would in the interview. Then check yourself against the model answer.
-                  </p>
-                )}
-                <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-                  {revealed ? (
-                    <>
-                      <Button onClick={() => rate("know")} className="sm:flex-1">
-                        <Check size={18} aria-hidden /> I knew it
-                        <span className="hidden sm:inline-flex" aria-hidden>
-                          <Kbd>1</Kbd>
-                        </span>
-                      </Button>
-                      <Button variant="secondary" onClick={() => rate("review")} className="sm:flex-1">
-                        <RotateCcw size={16} aria-hidden /> Review again
-                        <span className="hidden sm:inline-flex" aria-hidden>
-                          <Kbd>2</Kbd>
-                        </span>
-                      </Button>
-                    </>
-                  ) : (
-                    <Button variant="dark" onClick={reveal} className="sm:flex-1">
-                      <Eye size={18} aria-hidden /> Show answer
-                      <span className="hidden sm:inline-flex" aria-hidden>
-                        <Kbd>Space</Kbd>
-                      </span>
+                  <>
+                    <Button variant="secondary" onClick={() => rate("review")}>
+                      <RotateCcw size={16} aria-hidden /> Review again
                     </Button>
-                  )}
-                </div>
+                    <Button onClick={() => rate("know")}>
+                      <Check size={18} aria-hidden /> I knew it
+                    </Button>
+                  </>
+                ) : (
+                  <Button onClick={reveal}>
+                    <Eye size={18} aria-hidden /> Show answer
+                  </Button>
+                )}
               </div>
-              <div className="flex items-center justify-between gap-2 border-t border-line px-2 py-2 sm:px-4">
-                <button type="button" className={navBtn} onClick={prev} disabled={index === 0} aria-label="Previous card">
-                  <ArrowLeft size={18} aria-hidden />
-                  <span className="hidden sm:inline">Previous</span>
-                </button>
-                <span className="text-sm font-medium text-muted tabular-nums">
-                  Card {index + 1} of {deck.length}
-                </span>
-                <button type="button" className={navBtn} onClick={next} aria-label={isLast ? "Finish deck" : "Next card"}>
-                  <span className="hidden sm:inline">{isLast ? "Finish" : "Next"}</span>
-                  <ArrowRight size={18} aria-hidden />
-                </button>
-              </div>
-            </>
+              <p className="mt-3 hidden items-center justify-end gap-x-3 gap-y-1 text-[13px] text-muted sm:flex sm:flex-wrap" aria-hidden>
+                {revealed ? (
+                  <>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Kbd>2</Kbd> review again
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <Kbd>1</Kbd> I knew it
+                    </span>
+                  </>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Kbd>Space</Kbd> show answer
+                  </span>
+                )}
+              </p>
+            </div>
           ) : null}
+
+          {deck.length > 0 && (
+            <div className="flex items-center gap-2 border-t border-line px-2 py-2 sm:gap-4 sm:px-4">
+              <button type="button" className={navBtn} onClick={prev} disabled={!finished && index === 0} aria-label={finished ? "Back to last card" : "Previous card"}>
+                <ArrowLeft size={18} aria-hidden />
+                <span className="hidden sm:inline">Previous</span>
+              </button>
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <ProgressBar value={position / deck.length} height={6} className="flex-1" />
+                <span className="shrink-0 text-sm font-semibold text-muted tabular-nums">
+                  {position} of {deck.length}
+                </span>
+              </div>
+              <button type="button" className={navBtn} onClick={next} disabled={finished} aria-label={isLast ? "Finish deck" : "Next card"}>
+                <span className="hidden sm:inline">{isLast ? "Finish" : "Next"}</span>
+                <ArrowRight size={18} aria-hidden />
+              </button>
+            </div>
+          )}
         </div>
         <p className="sr-only" aria-live="polite" aria-atomic="true">
           {announce}
         </p>
       </div>
 
-      <aside className="grid content-start gap-4 sm:grid-cols-2 xl:grid-cols-1" aria-label="Session progress and shortcuts">
-        <Card className="p-5">
-          <h3 className="font-bold">This session</h3>
-          <p className="mt-1 text-sm text-muted tabular-nums">{deck.length ? `${rated} of ${deck.length} cards rated` : "No cards in this deck"}</p>
-          <div className="mt-4 space-y-3">
-            <Tally label="Knew it" value={knew} total={deck.length} bar="bg-green-600 dark:bg-green-400" />
-            <Tally label="Review again" value={toReview.length} total={deck.length} bar="bg-amber-500" />
+      <aside className="content-start" aria-label="Session progress and shortcuts">
+        <Card className="xl:sticky xl:top-24">
+          <div className="p-5">
+            <Eyebrow>This session</Eyebrow>
+            <p className="mt-1 text-lg font-bold tracking-tight tabular-nums">{deck.length ? `${rated} of ${deck.length} rated` : "No cards in this deck"}</p>
+            <div className="mt-4 space-y-3">
+              <Tally label="Knew it" value={knew} total={deck.length} bar="bg-ok" />
+              <Tally label="Review again" value={toReview.length} total={deck.length} bar="bg-warn" />
+            </div>
+            <p className="mt-4 text-[13px] leading-relaxed text-muted">
+              Each question you know earns {XP.question} XP. Marking it for review takes the XP back until you know it.
+            </p>
           </div>
-          <p className="mt-4 text-[13px] leading-relaxed text-muted">
-            Each question you know earns {XP.question} XP. Marking it for review takes the XP back until you know it.
-          </p>
-        </Card>
-        <Card className="hidden p-5 sm:block">
-          <h3 className="flex items-center gap-2 font-bold">
-            <Keyboard size={16} aria-hidden /> Keyboard shortcuts
-          </h3>
-          <dl className="mt-3 space-y-2.5 text-sm">
-            {shortcuts.map(([label, keys]) => (
-              <div key={label} className="flex items-center justify-between gap-3">
-                <dt>{label}</dt>
-                <dd className="flex gap-1">
-                  {keys.map((k) => (
-                    <Kbd key={k}>{k}</Kbd>
-                  ))}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <div className="hidden border-t border-line p-5 sm:block">
+            <Eyebrow>Keyboard shortcuts</Eyebrow>
+            <dl className="mt-3 space-y-2.5 text-sm">
+              {shortcuts.map(([label, keys]) => (
+                <div key={label} className="flex items-center justify-between gap-3">
+                  <dt>{label}</dt>
+                  <dd className="flex gap-1">
+                    {keys.map((k) => (
+                      <Kbd key={k}>{k}</Kbd>
+                    ))}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
         </Card>
       </aside>
     </div>

@@ -1,13 +1,12 @@
 "use client";
-import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
-import { ChevronDown, CirclePlay, Clock, Search, SearchX, Trophy, X } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, Search, SearchX, X } from "lucide-react";
 import type { Course, Level } from "@/data/types";
 import { CourseCard } from "@/components/course-card";
-import { Button, Card, StatTile, cn } from "@/components/ui";
-import { courseHours, courseProgress, courses, planCourses } from "@/lib/curriculum";
+import { Button, Card, Chip, cn } from "@/components/ui";
+import { courseHours, courseProgress, courses } from "@/lib/curriculum";
 import { useProgress } from "@/lib/progress";
-import { bgLabel, fmtNum } from "./helpers";
 
 type LevelFilter = "all" | Level;
 type StatusFilter = "all" | "not-started" | "in-progress" | "completed";
@@ -20,7 +19,7 @@ const levels: { value: LevelFilter; label: string }[] = [
   { value: "Advanced", label: "Advanced" },
 ];
 const statuses: { value: StatusFilter; label: string }[] = [
-  { value: "all", label: "All" },
+  { value: "all", label: "All statuses" },
   { value: "not-started", label: "Not started" },
   { value: "in-progress", label: "In progress" },
   { value: "completed", label: "Completed" },
@@ -61,57 +60,90 @@ function matchHint(m: Match) {
   return parts.length ? `Matches ${parts.join(", ")}` : null;
 }
 
-function ChipGroup<T extends string>({
-  label,
-  options,
-  value,
-  counts,
-  onChange,
-}: {
-  label: string;
-  options: { value: T; label: string }[];
-  value: T;
-  counts: Record<string, number>;
-  onChange: (v: T) => void;
-}) {
-  const id = `chips-${label.toLowerCase()}`;
+/** Write ?q= into the address bar without a navigation, keeping any other params and the hash. */
+function writeQueryParam(q: string) {
+  const url = new URL(window.location.href);
+  if (q.trim()) url.searchParams.set("q", q);
+  else url.searchParams.delete("q");
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+}
+
+function Select<T extends string>({ id, label, value, options, onChange, className }: { id: string; label: string; value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; className?: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center sm:gap-3">
-      <span id={id} className="shrink-0 text-sm font-semibold text-muted sm:w-14">
+    <div className={cn("relative min-w-0", className)}>
+      <label htmlFor={id} className="sr-only">
         {label}
-      </span>
-      <div role="group" aria-labelledby={id} className="flex flex-wrap gap-2">
-        {options.map((o) => {
-          const on = o.value === value;
-          return (
-            <button
-              key={o.value}
-              type="button"
-              aria-pressed={on}
-              onClick={() => onChange(o.value)}
-              className={cn(
-                "inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors",
-                on ? "border-fg bg-fg text-bg" : "border-line bg-surface text-fg hover:border-fg/40 hover:bg-surface-2",
-              )}
-            >
-              {o.label}
-              <span className={cn("rounded-full px-1.5 text-xs tabular-nums", on ? "bg-bg/20" : "bg-surface-2 text-muted")}>{counts[o.value] ?? 0}</span>
-            </button>
-          );
-        })}
-      </div>
+      </label>
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value as T)}
+        className="h-10 w-full cursor-pointer appearance-none rounded-md border border-line bg-surface pr-9 pl-3 text-[15px] font-medium text-fg hover:border-line-strong focus:border-fg"
+      >
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <ChevronDown size={16} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted" aria-hidden />
     </div>
   );
 }
 
-/** The /courses catalog: search, level and status filters, sort, and the course grid. */
+/**
+ * The /courses catalog: level chips, search, status filter, sort and the course grid.
+ * The search box reads and writes ?q= (the top-bar search lands here), so it sits in a
+ * Suspense boundary to keep the page statically prerendered.
+ */
 export function CourseCatalog() {
+  return (
+    <Suspense fallback={<Catalog urlQ={null} />}>
+      <CatalogWithParams />
+    </Suspense>
+  );
+}
+
+function CatalogWithParams() {
+  const params = useSearchParams();
+  return <Catalog urlQ={params.get("q") ?? ""} />;
+}
+
+/** urlQ is the ?q= value, or null when the URL isn't available yet (prerendered shell). */
+function Catalog({ urlQ }: { urlQ: string | null }) {
   const s = useProgress();
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(urlQ ?? "");
   const [level, setLevel] = useState<LevelFilter>("all");
   const [status, setStatus] = useState<StatusFilter>("all");
   const [sort, setSort] = useState<Sort>("track");
   const searchRef = useRef<HTMLInputElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  // Keep the box in sync with ?q=. Our own writes are debounced and remembered in
+  // `written`, so only outside navigations (the top-bar search) replace what is typed.
+  const [seenQ, setSeenQ] = useState(urlQ);
+  const [written, setWritten] = useState(urlQ);
+  if (urlQ !== seenQ) {
+    setSeenQ(urlQ);
+    if (urlQ !== null && urlQ !== written) {
+      setQuery(urlQ);
+      setWritten(urlQ);
+    }
+  }
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const updateQuery = (v: string, now = false) => {
+    setQuery(v);
+    if (urlQ === null) return;
+    clearTimeout(timer.current);
+    const write = () => {
+      const next = v.trim() ? v : "";
+      setWritten(next);
+      writeQueryParam(next);
+    };
+    if (now) write();
+    else timer.current = setTimeout(write, 250);
+  };
 
   const bg = s.prefs.bg;
   const terms = useMemo(() => query.toLowerCase().split(/\s+/).filter(Boolean), [query]);
@@ -122,7 +154,7 @@ export function CourseCatalog() {
         const c = entry.course;
         const p = courseProgress(c, s);
         const st: StatusFilter = p.finished ? "completed" : p.started ? "in-progress" : "not-started";
-        return { course: c, order, progress: p, status: st, hours: courseHours(c, bg).total, match: match(entry, terms) };
+        return { course: c, order, progress: p, status: st, hours: courseHours(c, bg, s.prefs.track).total, match: match(entry, terms) };
       }),
     [s, bg, terms],
   );
@@ -154,134 +186,98 @@ export function CourseCatalog() {
 
   const filtered = Boolean(query.trim()) || level !== "all" || status !== "all";
   const clear = () => {
-    setQuery("");
+    updateQuery("", true);
     setLevel("all");
     setStatus("all");
     searchRef.current?.focus();
   };
 
-  const completed = rows.filter((r) => r.status === "completed").length;
-  const inProgress = rows.filter((r) => r.status === "in-progress").length;
-  const plan = planCourses(s.prefs);
-  const planHours = plan.reduce((a, c) => a + courseHours(c, bg).total, 0);
-
   return (
     <div>
-      <div className="mb-6 grid gap-3 sm:grid-cols-3">
-        <StatTile icon={<Trophy size={16} />} label="Completed" value={`${completed} of ${courses.length}`} sub={completed ? "Courses finished" : "Finish a self-test to complete a course"} />
-        <StatTile icon={<CirclePlay size={16} />} label="In progress" value={inProgress} sub={inProgress === 1 ? "Course started" : "Courses started"} />
-        <Link
-          href="/track"
-          aria-label={`Track total: ${fmtNum(planHours)} hours for ${bgLabel[bg].toLowerCase()}. Change your background or pace on the career track.`}
-          className="group block rounded-2xl"
-        >
-          <StatTile
-            icon={<Clock size={16} />}
-            label="Track total"
-            value={`${fmtNum(planHours)} h`}
-            sub={
-              <>
-                For {bgLabel[bg].toLowerCase()}
-                {s.prefs.fast ? ", fast track" : ""} · <span className="font-semibold text-fg underline-offset-4 group-hover:underline">Change</span>
-              </>
-            }
-            className="h-full transition-colors group-hover:border-fg/30"
-          />
-        </Link>
+      <div role="group" aria-label="Filter by level" className="flex flex-wrap gap-2">
+        {levels.map((o) => (
+          <Chip key={o.value} active={level === o.value} onClick={() => setLevel(o.value)} count={levelCounts[o.value] ?? 0}>
+            {o.label}
+          </Chip>
+        ))}
       </div>
 
-      <Card className="p-3 sm:p-4">
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative min-w-0 flex-1">
+      <div className="mt-5 mb-5 flex flex-col gap-3 border-b border-line pb-5 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex min-h-10 flex-wrap items-center gap-x-3">
+          <p className="text-[15px] text-muted" aria-live="polite">
+            {filtered ? (
+              <>
+                <span className="font-bold text-fg tabular-nums">{results.length}</span> of {courses.length} courses
+              </>
+            ) : (
+              <>
+                <span className="font-bold text-fg tabular-nums">{courses.length}</span> courses
+              </>
+            )}
+          </p>
+          {filtered && (
+            <button type="button" onClick={clear} className="inline-flex h-10 items-center gap-1 rounded-md px-2 text-[15px] font-semibold text-link underline-offset-4 hover:underline">
+              <X size={15} aria-hidden /> Clear filters
+            </button>
+          )}
+        </div>
+        <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center xl:flex-nowrap">
+          <div className="relative min-w-0 min-[400px]:col-span-2 sm:w-64 sm:flex-1 xl:flex-none">
             <label htmlFor="course-search" className="sr-only">
               Search courses
             </label>
-            <Search size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" aria-hidden />
+            <Search size={17} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" aria-hidden />
             <input
               ref={searchRef}
               id="course-search"
               type="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => updateQuery(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Escape" && query) {
                   e.preventDefault();
-                  setQuery("");
+                  updateQuery("", true);
                 }
               }}
-              placeholder="Search courses, skills, topics or resources"
+              placeholder="Search courses, skills, topics"
               autoComplete="off"
-              className="h-11 w-full rounded-xl border border-line bg-bg pr-11 pl-10 text-[15px] placeholder:text-muted focus:border-fg [&::-webkit-search-cancel-button]:hidden"
+              className="h-10 w-full rounded-md border border-line bg-surface pr-10 pl-9 text-[15px] text-fg placeholder:text-muted hover:border-line-strong focus:border-fg [&::-webkit-search-cancel-button]:hidden"
             />
             {query && (
               <button
                 type="button"
                 onClick={() => {
-                  setQuery("");
+                  updateQuery("", true);
                   searchRef.current?.focus();
                 }}
                 aria-label="Clear search"
-                className="absolute top-0 right-0 grid size-11 place-items-center rounded-xl text-muted hover:text-fg"
+                className="absolute top-0 right-0 grid size-10 place-items-center rounded-md text-muted hover:text-fg"
               >
-                <X size={18} />
+                <X size={16} />
               </button>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <label htmlFor="course-sort" className="shrink-0 text-sm font-semibold text-muted">
-              Sort by
-            </label>
-            <div className="relative flex-1 sm:flex-none">
-              <select
-                id="course-sort"
-                value={sort}
-                onChange={(e) => setSort(e.target.value as Sort)}
-                className="h-11 w-full cursor-pointer appearance-none rounded-xl border border-line bg-surface pr-10 pl-3.5 text-[15px] font-medium hover:bg-surface-2 sm:w-44"
-              >
-                {sorts.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={18} className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted" aria-hidden />
-            </div>
-          </div>
+          <Select
+            id="course-status"
+            label="Filter by status"
+            value={status}
+            onChange={setStatus}
+            options={statuses.map((o) => ({ value: o.value, label: `${o.label} (${statusCounts[o.value] ?? 0})` }))}
+            className="sm:w-48"
+          />
+          <Select id="course-sort" label="Sort courses" value={sort} onChange={setSort} options={sorts} className="sm:w-44" />
         </div>
-        <div className="mt-4 flex flex-col gap-3 border-t border-line pt-4 lg:flex-row lg:flex-wrap lg:gap-x-8">
-          <ChipGroup label="Level" options={levels} value={level} counts={levelCounts} onChange={setLevel} />
-          <ChipGroup label="Status" options={statuses} value={status} counts={statusCounts} onChange={setStatus} />
-        </div>
-      </Card>
-
-      <div className="mt-6 mb-4 flex min-h-11 flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted" aria-live="polite">
-          {filtered ? (
-            <>
-              Showing <span className="font-semibold text-fg">{results.length}</span> of {courses.length} courses
-            </>
-          ) : (
-            <>
-              All <span className="font-semibold text-fg">{courses.length}</span> courses, in track order
-            </>
-          )}
-        </p>
-        {filtered && results.length > 0 && (
-          <Button variant="ghost" onClick={clear}>
-            <X size={16} /> Clear filters
-          </Button>
-        )}
       </div>
 
       {results.length ? (
-        <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {results.map((r) => {
             const hint = terms.length && r.match ? matchHint(r.match) : null;
             return (
-              <li key={r.course.id} className="flex flex-col gap-2">
+              <li key={r.course.id} className="flex min-w-0 flex-col gap-2">
                 <CourseCard course={r.course} className="flex-1" />
                 {hint && (
-                  <p className="flex items-center gap-1.5 px-2 text-[13px] text-muted">
+                  <p className="flex items-center gap-1.5 px-1 text-[13px] text-muted">
                     <Search size={13} aria-hidden /> {hint}
                   </p>
                 )}
@@ -290,18 +286,18 @@ export function CourseCatalog() {
           })}
         </ul>
       ) : (
-        <Card className="flex flex-col items-center border-dashed px-6 py-14 text-center">
-          <span className="grid size-14 place-items-center rounded-2xl bg-surface-2 text-muted">
-            <SearchX size={26} aria-hidden />
+        <Card className="flex flex-col items-center px-6 py-12 text-center">
+          <span className="grid size-12 place-items-center rounded-lg bg-surface-2 text-muted">
+            <SearchX size={24} aria-hidden />
           </span>
-          <h2 className="mt-4 text-lg font-bold">No courses match</h2>
-          <p className="mt-1 max-w-sm text-[15px] text-muted">
+          <h2 className="mt-4 text-lg font-bold tracking-tight">No courses match</h2>
+          <p className="mt-1 max-w-md text-[15px] text-muted">
             {query.trim() ? (
               <>
-                Nothing matches <span className="font-semibold text-fg">“{query.trim()}”</span> with these filters. Try another word, or clear the filters to see all {courses.length} courses.
+                Nothing matches <span className="font-semibold text-fg">&ldquo;{query.trim()}&rdquo;</span> with these filters. Try another word, or clear the filters to see all {courses.length} courses.
               </>
             ) : (
-              <>No course fits this combination yet. Clear the filters to see all {courses.length} courses.</>
+              <>No course fits this combination. Clear the filters to see all {courses.length} courses.</>
             )}
           </p>
           <Button onClick={clear} className="mt-5">

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Hero } from "@/components/landing/hero";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingHeader } from "@/components/landing/landing-header";
-import { FaqSection, FinalCta, HowItWorks, PortfolioSection, RolesSection, SkillsSection, TrackSection } from "@/components/landing/sections";
+import { CoursesSection, FaqSection, FinalCta, HowItWorks, PortfolioSection, RolesSection, StatsBand } from "@/components/landing/sections";
 import { brand } from "@/data/content";
 
 export const metadata: Metadata = {
@@ -18,15 +18,15 @@ export default function Home() {
     <>
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-brand focus:px-4 focus:py-3 focus:font-semibold focus:text-brand-ink"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-3 focus:z-50 focus:inline-flex focus:h-10 focus:items-center focus:rounded-md focus:bg-ink focus:px-4 focus:font-semibold focus:text-ink-fg"
       >
         Skip to content
       </a>
       <LandingHeader />
-      <main id="main">
+      <main id="main" className="overflow-x-clip">
         <Hero />
-        <SkillsSection />
-        <TrackSection />
+        <StatsBand />
+        <CoursesSection />
         <HowItWorks />
         <PortfolioSection />
         <RolesSection />

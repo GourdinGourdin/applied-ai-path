@@ -1,4 +1,6 @@
 export type Background = "new" | "some" | "dev";
+/** Which career track the learner follows: the 3-month sprint (curated cut) or the full program. */
+export type Track = "sprint" | "full";
 export type PerBackground = number | { new: number; some: number; dev: number };
 export type Level = "Beginner" | "Intermediate" | "Advanced";
 export type IconKey =
@@ -45,6 +47,10 @@ export interface Course {
   ex: string[];
   proj?: Project;
   /** self-test ("ready to move on when you can…") */ exit: string[];
+  /** The 3-month sprint cut of this course: indices into res / ex / proj.a / exit. Absent = same as full. */
+  sprint?: SprintCut;
+  /** Items appended for the sprint only, hidden in the full track (indices into res / ex). */
+  fullSkip?: { res?: number[]; ex?: number[] };
   level: Level;
   color: string;
   icon: IconKey;
@@ -70,4 +76,13 @@ export interface Item {
   label: string;
   xp: number;
   courseId?: string;
+}
+
+export interface SprintCut {
+  res: number[];
+  ex: number[];
+  /** sprint exercise hours */ xh: PerBackground;
+  /** sprint project: hours and kept acceptance criteria, or null for no project in the sprint */
+  proj: { h: PerBackground; a: number[] } | null;
+  exit: number[];
 }

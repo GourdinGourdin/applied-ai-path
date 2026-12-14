@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
-import { SlidersHorizontal } from "lucide-react";
+import { CalendarRange, SlidersHorizontal } from "lucide-react";
+import { courseNumber } from "@/data/courses";
 import { courseProgress, currentCourse, fmtDate, fmtMonth, parseDay, timeline, todayKey } from "@/lib/curriculum";
 import { useProgress, type ProgressState } from "@/lib/progress";
 import { Card, cn } from "@/components/ui";
@@ -19,10 +20,10 @@ function monthTicks(start: Date, end: Date) {
   return out;
 }
 
-/** Visibility classes so month labels thin out on narrow screens: roughly 3 / 5 / 7 / 10 labels per breakpoint. */
+/** Visibility classes so month labels thin out on narrower charts: roughly 5 / 7 / 10 labels per breakpoint. */
 function tickVisibility(i: number, n: number) {
   const show = (max: number) => i % Math.max(1, Math.ceil(n / max)) === 0;
-  return cn(show(3) ? "block" : "hidden", show(5) ? "sm:block" : "sm:hidden", show(7) ? "lg:block" : "lg:hidden", show(10) ? "xl:block" : "xl:hidden");
+  return cn(show(5) ? "block" : "hidden", show(7) ? "lg:block" : "lg:hidden", show(10) ? "xl:block" : "xl:hidden");
 }
 
 /** Keep labels inside the chart: left-align near the start, right-align near the end, centre otherwise. */
@@ -30,18 +31,22 @@ const anchor = (p: number) => (p < 0.15 ? "translate-x-0" : p > 0.85 ? "-transla
 /** For wider labels: hang off whichever side of the line has more room. */
 const anchorWide = (p: number) => (p > 0.5 ? "-translate-x-full" : "translate-x-0");
 const pct = (x: number) => `${x * 100}%`;
+const nn = (n: number) => String(n).padStart(2, "0");
 
-/** Gantt chart of the learner's plan. */
+/** Gantt chart of the learner's plan. Neutral bars; the accent marks only the current course. */
 export function TrackTimeline() {
   const s = useProgress();
   const hydrated = useHydrated();
   const tl = hydrated ? timeline(s.prefs) : null;
   return (
-    <Card className="p-4 sm:p-6">
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <Card>
+      <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
         <div className="min-w-0">
-          <h2 className="text-xl font-bold tracking-tight">Your timeline</h2>
-          <p className="mt-1 text-sm text-muted">
+          <div className="eyebrow">Schedule</div>
+          <h2 className="mt-1 flex items-center gap-2 text-lg font-bold tracking-tight">
+            <CalendarRange size={18} aria-hidden className="text-muted" /> Your timeline
+          </h2>
+          <p className="mt-0.5 text-sm text-muted">
             {tl ? (
               <>
                 {fmtDate(tl.start)} to {fmtDate(tl.end)} at {s.prefs.hpw} h a week
@@ -51,11 +56,11 @@ export function TrackTimeline() {
             )}
           </p>
         </div>
-        <a href="#pace" className="inline-flex h-11 items-center gap-2 rounded-xl border border-line px-3.5 text-sm font-semibold hover:bg-surface-2">
+        <a href="#pace" className="inline-flex h-10 items-center gap-2 rounded-md border border-line-strong px-3.5 text-sm font-semibold hover:bg-surface-2">
           <SlidersHorizontal size={15} aria-hidden /> Change pace
         </a>
       </div>
-      {hydrated ? <Gantt s={s} /> : <GanttSkeleton />}
+      <div className="p-4 sm:p-6">{hydrated ? <Gantt s={s} /> : <GanttSkeleton />}</div>
     </Card>
   );
 }
@@ -67,7 +72,7 @@ function GanttSkeleton() {
       {Array.from({ length: 8 }, (_, i) => (
         <div key={i} className="flex items-center gap-3">
           <Skel w={88} h={14} />
-          <Skel w={`${20 + ((i * 37) % 50)}%`} h={22} className="rounded-md" />
+          <Skel w={`${20 + ((i * 37) % 50)}%`} h={18} />
         </div>
       ))}
     </div>
@@ -95,23 +100,25 @@ function Gantt({ s }: { s: ProgressState }) {
     const left = r.startHour / total;
     const width = r.hours / total;
     const endFrac = left + width;
-    const side: "right" | "left" | "inside" = 1 - endFrac >= 0.25 ? "right" : left >= 0.25 ? "left" : "inside";
+    const side: "right" | "left" = 1 - endFrac >= 0.2 || left < 0.2 ? "right" : "left";
     return { ...r, status, prog, left, width, endFrac, side, isCurrent: cur?.id === r.course.id };
   });
 
   return (
     <>
-      <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-        <div className="flex min-w-[18rem]">
-          {/* Course names */}
-          <div className="w-24 shrink-0 pr-3 sm:w-44 lg:w-48">
+      <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+        <div className="flex min-w-[34rem]">
+          {/* Course names, with the course colour as a 3px mark */}
+          <div className="w-40 shrink-0 pr-3 lg:w-48">
             <div className="h-7" />
             {showToday && <div className="h-7" />}
             <ol>
               {rows.map((r) => (
-                <li key={r.course.id} className="h-11">
-                  <Link href={`/courses/${r.course.slug}`} className="flex h-11 items-center rounded-md hover:underline">
-                    <span className={cn("line-clamp-2 text-[13px] leading-tight font-medium sm:text-sm", r.isCurrent && "font-bold")}>{r.course.s}</span>
+                <li key={r.course.id} className="h-10">
+                  <Link href={`/courses/${r.course.slug}`} className="group flex h-10 items-center gap-2 rounded-md">
+                    <span aria-hidden className="h-4 w-[3px] shrink-0 rounded-full" style={{ background: r.course.color }} />
+                    <span className="w-5 shrink-0 text-xs font-semibold text-muted tabular-nums">{nn(courseNumber(r.course))}</span>
+                    <span className={cn("truncate text-[13px] font-medium group-hover:underline sm:text-sm", r.isCurrent && "font-bold")}>{r.course.s}</span>
                   </Link>
                   <span className="sr-only">
                     , {fmtDate(r.start)} to {fmtDate(r.end)}, {r.hours} hours, {statusLabel[r.status]}
@@ -126,14 +133,14 @@ function Gantt({ s }: { s: ProgressState }) {
           <div className="relative min-w-0 flex-1" aria-hidden>
             <div className="relative h-7 border-b border-line">
               {ticks.map((t, i) => (
-                <span key={t.d.getTime()} className={cn("absolute top-0.5 text-xs whitespace-nowrap text-muted", anchor(t.p), tickVisibility(i, ticks.length))} style={{ left: pct(t.p) }}>
+                <span key={t.d.getTime()} className={cn("absolute top-1 text-xs whitespace-nowrap text-muted", anchor(t.p), tickVisibility(i, ticks.length))} style={{ left: pct(t.p) }}>
                   {fmtMonth(t.d)}
                 </span>
               ))}
             </div>
             {showToday && (
               <div className="relative h-7">
-                <span className={cn("absolute top-1.5 rounded-full bg-fg px-2 py-0.5 text-[11px] font-bold whitespace-nowrap text-bg", anchor(todayPos))} style={{ left: pct(todayPos) }}>
+                <span className={cn("absolute top-1.5 rounded-md bg-fg px-1.5 py-0.5 text-[11px] font-bold whitespace-nowrap text-bg", anchor(todayPos))} style={{ left: pct(todayPos) }}>
                   Today
                 </span>
               </div>
@@ -145,45 +152,39 @@ function Gantt({ s }: { s: ProgressState }) {
               ))}
               <ol>
                 {rows.map((r) => (
-                  <li key={r.course.id} className="relative h-11">
+                  <li key={r.course.id} className="relative h-10">
                     <div
                       title={`${r.course.t}: ${fmtDate(r.start)} to ${fmtDate(r.end)}, ${r.hours} h`}
                       className={cn(
-                        "absolute top-1/2 h-6 -translate-y-1/2 overflow-hidden rounded-md",
-                        r.status === "completed" ? "bg-ok" : r.isCurrent ? "bg-brand shadow-[0_0_0_3px_color-mix(in_srgb,var(--brand)_35%,transparent)]" : "bg-fg/15",
+                        "absolute top-1/2 h-5 -translate-y-1/2 overflow-hidden rounded-sm",
+                        r.status === "completed" ? "bg-ok" : r.isCurrent ? "border border-accent bg-accent-soft" : "bg-surface-3",
                       )}
                       style={{ left: pct(r.left), width: `max(${pct(r.width)}, 6px)` }}
                     >
                       {r.status !== "completed" && r.prog.pct > 0 && (
-                        <div className={cn("h-full", r.isCurrent ? "bg-black/25" : "bg-fg/35")} style={{ width: pct(r.prog.pct) }} />
+                        <div className={cn("h-full", r.isCurrent ? "bg-accent" : "bg-line-strong")} style={{ width: pct(r.prog.pct) }} />
                       )}
                     </div>
                     <span
-                      className={cn(
-                        "absolute top-1/2 -translate-y-1/2 text-xs font-semibold whitespace-nowrap tabular-nums",
-                        r.side === "inside" ? (r.status === "completed" ? "text-white" : r.isCurrent ? "text-brand-ink" : "text-fg") : "text-muted",
-                      )}
-                      style={
-                        r.side === "right"
-                          ? { left: `calc(${pct(r.endFrac)} + 6px)` }
-                          : r.side === "left"
-                            ? { right: `calc(${pct(1 - r.left)} + 6px)` }
-                            : { left: `calc(${pct(r.left)} + 8px)` }
-                      }
+                      className="absolute top-1/2 -translate-y-1/2 text-xs font-semibold whitespace-nowrap text-muted tabular-nums"
+                      style={r.side === "right" ? { left: `calc(${pct(r.endFrac)} + 6px)` } : { right: `calc(${pct(1 - r.left)} + 6px)` }}
                     >
                       {r.hours} h
                     </span>
                   </li>
                 ))}
               </ol>
-              {applyPos !== null && <span className="pointer-events-none absolute inset-y-0 border-l-2 border-dashed border-fg/50" style={{ left: pct(applyPos) }} />}
+              {applyPos !== null && <span className="pointer-events-none absolute inset-y-0 border-l-2 border-dashed border-accent-text" style={{ left: pct(applyPos) }} />}
               {showToday && <span className="pointer-events-none absolute -top-1 bottom-0 w-0.5 -translate-x-1/2 bg-fg" style={{ left: pct(todayPos) }} />}
             </div>
 
             <div className="relative h-8 border-t border-line">
               {applyPos !== null && (
                 <span
-                  className={cn("absolute top-1.5 rounded-full border border-dashed border-fg/50 bg-surface px-2 py-0.5 text-[11px] font-bold whitespace-nowrap", anchorWide(applyPos))}
+                  className={cn(
+                    "absolute top-1.5 rounded-md border border-dashed border-accent-text bg-surface px-1.5 py-0.5 text-[11px] font-bold whitespace-nowrap text-accent-text",
+                    anchorWide(applyPos),
+                  )}
                   style={{ left: pct(applyPos) }}
                 >
                   Start applying
@@ -194,34 +195,34 @@ function Gantt({ s }: { s: ProgressState }) {
         </div>
       </div>
 
-      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-muted" aria-label="Legend">
+      <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-4 text-[13px] text-muted" aria-label="Legend">
         <li className="inline-flex items-center gap-2">
-          <span aria-hidden className="size-3 rounded-sm bg-ok" /> Completed
+          <span aria-hidden className="h-3 w-5 rounded-sm bg-ok" /> Completed
         </li>
         <li className="inline-flex items-center gap-2">
-          <span aria-hidden className="size-3 rounded-sm bg-brand" /> Current course
-        </li>
-        <li className="inline-flex items-center gap-2">
-          <span aria-hidden className="size-3 rounded-sm bg-fg/15" /> Planned
-        </li>
-        <li className="inline-flex items-center gap-2">
-          <span aria-hidden className="relative size-3 overflow-hidden rounded-sm bg-fg/15">
-            <span className="absolute inset-y-0 left-0 w-1/2 bg-fg/35" />
+          <span aria-hidden className="relative h-3 w-5 overflow-hidden rounded-sm border border-accent bg-accent-soft">
+            <span className="absolute inset-y-0 left-0 w-1/2 bg-accent" />
           </span>
-          Progress so far
+          Current course
+        </li>
+        <li className="inline-flex items-center gap-2">
+          <span aria-hidden className="relative h-3 w-5 overflow-hidden rounded-sm bg-surface-3">
+            <span className="absolute inset-y-0 left-0 w-1/3 bg-line-strong" />
+          </span>
+          Planned, with progress so far
         </li>
         <li className="inline-flex items-center gap-2">
           <span aria-hidden className="h-3.5 w-0.5 bg-fg" /> Today
         </li>
         {applyRow && (
           <li className="inline-flex items-center gap-2">
-            <span aria-hidden className="h-3.5 border-l-2 border-dashed border-fg/50" /> Start applying, {fmtDate(applyRow.start)}
+            <span aria-hidden className="h-3.5 border-l-2 border-dashed border-accent-text" /> Start applying, {fmtDate(applyRow.start)}
           </li>
         )}
       </ul>
 
       {(todayPos < 0 || todayPos > 1 || s.prefs.fast) && (
-        <div className="mt-4 space-y-1 rounded-xl bg-surface-2 px-4 py-3 text-sm">
+        <div className="mt-4 space-y-1 rounded-md border border-line bg-surface-2 px-4 py-3 text-sm">
           {todayPos < 0 && <p>Your plan starts on {fmtDate(tl.start)}, so there is no today line yet.</p>}
           {todayPos > 1 && <p>Your planned finish date has passed. Move the start date or add hours a week to re-plan.</p>}
           {s.prefs.fast && <p>Fine-tuning is postponed and left out of this timeline. Turn off fast track to add it back.</p>}

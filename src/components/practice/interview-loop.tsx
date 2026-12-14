@@ -1,35 +1,35 @@
 import { Clock } from "lucide-react";
-import { Card, cn } from "@/components/ui";
+import { Card, Pill } from "@/components/ui";
 import { interviewLoop } from "@/data/content";
 
-/** The typical interview loop as a stepper: vertical on phones, wrapping rows of 2 or 3 on wider screens. */
+/** The typical interview loop as a numbered timeline: vertical below xl, one horizontal row from xl up. */
 export function InterviewLoop() {
   const n = interviewLoop.length;
   return (
-    <Card className="p-5 sm:p-6 lg:p-8">
-      <ol className="grid sm:grid-cols-2 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-3">
+    <Card className="p-5 sm:p-6">
+      <ol className="xl:grid xl:grid-cols-6">
         {interviewLoop.map((step, i) => {
           const last = i === n - 1;
           return (
-            <li key={step.name} className="flex gap-4 sm:block">
-              <div className="flex flex-col items-center sm:flex-row">
-                <span className="grid size-10 shrink-0 place-items-center rounded-full bg-fg text-sm font-bold text-bg tabular-nums">{i + 1}</span>
-                {!last && <span aria-hidden className="mt-2 w-0.5 flex-1 rounded-full bg-line sm:hidden" />}
-                <span
-                  aria-hidden
-                  className={cn(
-                    "ml-3 hidden h-0.5 flex-1 rounded-full bg-line sm:block",
-                    (i % 2 === 1 || last) && "sm:max-lg:hidden",
-                    (i % 3 === 2 || last) && "lg:hidden",
-                  )}
-                />
+            <li key={step.name} className="flex gap-4 xl:block">
+              <div className="flex flex-col items-center xl:flex-row">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ink text-sm font-bold text-ink-fg tabular-nums dark:bg-surface-3 dark:text-fg">
+                  <span className="sr-only">Round </span>
+                  {i + 1}
+                </span>
+                {!last && <span aria-hidden className="mt-1 w-px flex-1 bg-line-strong xl:hidden" />}
+                {!last && <span aria-hidden className="ml-2 hidden h-px flex-1 bg-line-strong xl:block" />}
               </div>
-              <div className={cn("min-w-0 pt-2 sm:mt-4 sm:pt-0", last ? "pb-0" : "pb-8 sm:pb-0")}>
-                <h3 className="font-bold leading-snug">{step.name}</h3>
-                <p className="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-muted">
-                  <Clock size={14} aria-hidden /> {step.duration}
-                </p>
-                <p className="mt-2 text-[15px] leading-relaxed text-fg/85">{step.text}</p>
+              <div className={last ? "min-w-0 flex-1 pt-1.5 xl:pt-0" : "min-w-0 flex-1 pt-1.5 pb-6 xl:pt-0 xl:pb-0"}>
+                <div className="sm:grid sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-x-6 xl:mt-3 xl:block xl:pr-4">
+                  <div>
+                    <h3 className="font-bold leading-snug tracking-tight">{step.name}</h3>
+                    <Pill className="mt-1.5">
+                      <Clock size={13} aria-hidden /> {step.duration}
+                    </Pill>
+                  </div>
+                  <p className="mt-2 text-sm leading-relaxed text-muted sm:mt-0 xl:mt-2">{step.text}</p>
+                </div>
               </div>
             </li>
           );

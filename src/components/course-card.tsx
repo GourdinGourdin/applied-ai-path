@@ -14,7 +14,7 @@ import { LevelBadge, ProgressBar, cn } from "./ui";
  */
 export function CourseCard({ course, className, compact }: { course: Course; className?: string; compact?: boolean }) {
   const s = useProgress();
-  const h = courseHours(course, s.prefs.bg);
+  const h = courseHours(course, s.prefs.bg, s.prefs.track);
   const p = courseProgress(course, s);
   const cta = p.finished ? "Review" : p.started ? "Continue" : "Start course";
   return (

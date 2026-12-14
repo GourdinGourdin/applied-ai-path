@@ -1,6 +1,7 @@
-import { ArrowDown, BookOpen, CircleCheck, KeyRound, Users } from "lucide-react";
+import { BookOpen, CircleCheck, KeyRound, Users } from "lucide-react";
 import { courses } from "@/data/courses";
 import { budget } from "@/data/raw";
+import { TextLink } from "@/components/ui";
 
 const isCoreBook = (t: string) => /^AI Engineering\b/.test(t);
 
@@ -41,35 +42,39 @@ export function BootcampVerdict() {
   ];
 
   return (
-    <section id="verdict" aria-labelledby="verdict-title" className="overflow-hidden rounded-2xl border border-line bg-surface">
+    <section id="verdict" aria-labelledby="verdict-title" className="relative scroll-mt-24 overflow-hidden rounded-lg border border-line bg-surface shadow-card">
+      <span aria-hidden className="absolute inset-y-0 left-0 w-[3px] bg-accent" />
       <div className="grid md:grid-cols-[13rem_minmax(0,1fr)]">
-        <div className="flex flex-col justify-between gap-4 bg-brand p-6 text-brand-ink sm:p-7">
-          <h2 id="verdict-title" className="text-lg leading-snug font-bold">
-            Do you need a bootcamp?
-          </h2>
-          <p className="text-6xl leading-none font-black tracking-tight">No.</p>
+        <div className="flex flex-col justify-between gap-3 border-b border-line p-5 pl-6 sm:p-6 sm:pl-7 md:border-r md:border-b-0">
+          <div>
+            <div className="eyebrow">Bootcamps</div>
+            <h2 id="verdict-title" className="mt-1 text-lg leading-snug font-bold tracking-tight">
+              Do you need a bootcamp?
+            </h2>
+          </div>
+          <p className="text-6xl leading-none font-extrabold tracking-tight text-fg">No.</p>
         </div>
-        <div className="p-6 sm:p-7">
-          <p className="text-[15px] text-muted">
+        <div className="p-5 pl-6 sm:p-6">
+          <p className="text-[15px] leading-relaxed text-muted">
             Almost everything in the core is free. The one book worth buying is Chip Huyen&apos;s AI Engineering, and your main running cost is API credits. A paid
             program buys you structure, not knowledge you can&apos;t get here.
           </p>
-          <ul className="mt-5 grid gap-5 sm:grid-cols-2">
+          <ul className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2">
             {points.map(({ icon: Icon, title, text }) => (
               <li key={title} className="flex gap-3">
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-surface-2" aria-hidden>
-                  <Icon size={18} />
+                <span className="grid size-8 shrink-0 place-items-center rounded-md bg-surface-2 text-fg" aria-hidden>
+                  <Icon size={16} />
                 </span>
                 <div className="min-w-0">
-                  <h3 className="font-semibold">{title}</h3>
+                  <h3 className="text-[15px] font-semibold">{title}</h3>
                   <p className="mt-0.5 text-sm text-muted">{text}</p>
                 </div>
               </li>
             ))}
           </ul>
-          <a href="#programs" className="mt-6 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold underline-offset-4 hover:underline">
-            Compare free, low-cost and premium programs <ArrowDown size={15} aria-hidden />
-          </a>
+          <TextLink href="#programs" className="mt-5 min-h-10">
+            Compare free, low-cost and premium programs ›
+          </TextLink>
         </div>
       </div>
     </section>

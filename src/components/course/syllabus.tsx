@@ -1,18 +1,19 @@
 "use client";
-import { Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Clock, Info } from "lucide-react";
-import type { Background, Course } from "@/data/types";
+import type { ReactNode } from "react";
+import { Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Info, ListChecks } from "lucide-react";
+import type { Background, Course, Track } from "@/data/types";
 import { CheckItem } from "@/components/check-item";
-import { Button, cn } from "@/components/ui";
+import { ProgressBar, cn } from "@/components/ui";
 import { chapters, fmtH } from "@/lib/curriculum";
-import { audienceTag, bgLabel, tint } from "./helpers";
+import { audienceTag, bgLabel } from "./helpers";
 
 type Chapter = ReturnType<typeof chapters>[number];
 type ChapterItem = Chapter["items"][number];
 export type ChapterStat = Chapter & { done: number; total: number; extra: number; complete: boolean };
 
 /** Per-chapter progress: required items are the ones counted for the learner's background. */
-export function chapterStats(course: Course, bg: Background, done: Record<string, number>): ChapterStat[] {
-  return chapters(course, bg).map((ch) => {
+export function chapterStats(course: Course, bg: Background, done: Record<string, number>, track: Track = "full"): ChapterStat[] {
+  return chapters(course, bg, track).map((ch) => {
     const req = ch.items.filter((i) => i.counted && !i.optional);
     const d = req.filter((i) => done[i.id]).length;
     return { ...ch, done: d, total: req.length, extra: ch.items.length - req.length, complete: d === req.length };
@@ -48,7 +49,7 @@ function ItemRow({ course, item, bg }: { course: Course; item: ChapterItem; bg: 
           <span>{r.c ? "Core" : "Optional"}</span>
           <span aria-hidden>·</span>
           <span>{fmtH(r.h)} h</span>
-          {tag && <span className="ml-1 rounded-full border border-line px-2 py-px text-xs font-medium text-fg">{tag}</span>}
+          {tag && <span className="ml-1 rounded-md border border-line-strong px-1.5 py-px text-xs font-semibold text-fg">{tag}</span>}
         </span>
       }
       note={
@@ -70,63 +71,72 @@ function ItemRow({ course, item, bg }: { course: Course; item: ChapterItem; bg: 
 
 function ChapterCard({ course, bg, ch, n, open, onToggle }: { course: Course; bg: Background; ch: ChapterStat; n: number; open: boolean; onToggle: () => void }) {
   const panelId = `${chapterDomId(ch.key)}-panel`;
+  const titleId = `${chapterDomId(ch.key)}-title`;
   const pct = ch.total ? ch.done / ch.total : 0;
+  const done = ch.complete && ch.total > 0;
+  const count = ch.items.length;
   return (
-    <li id={chapterDomId(ch.key)} className="overflow-hidden rounded-2xl border border-line bg-surface">
-      <h3>
-        <button
-          id={chapterButtonId(ch.key)}
-          type="button"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={onToggle}
-          className="flex min-h-11 w-full items-start gap-3 p-4 text-left transition-colors hover:bg-surface-2/60 focus-visible:-outline-offset-2 sm:gap-4 sm:p-5"
-        >
-          <span
-            className={cn("grid size-10 shrink-0 place-items-center rounded-full text-[15px] font-bold tabular-nums", ch.complete && ch.total ? "bg-ok text-white" : "text-fg")}
-            style={ch.complete && ch.total ? undefined : { background: tint(course, 22) }}
-          >
-            {ch.complete && ch.total ? (
-              <>
-                <Check size={18} strokeWidth={3} aria-hidden />
-                <span className="sr-only">Complete:</span>
-              </>
-            ) : (
-              n
-            )}
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[17px] leading-snug font-bold tracking-tight">{ch.title}</span>
-            <span className="mt-1 block text-sm text-muted">{ch.description}</span>
-            <span className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-muted">
-              {ch.hours != null && ch.hours > 0 && (
-                <span className="inline-flex items-center gap-1">
-                  <Clock size={14} aria-hidden /> {fmtH(ch.hours)} h
-                </span>
-              )}
-              <span className="font-semibold text-fg tabular-nums">
-                {ch.total ? `${ch.done}/${ch.total} done` : "Nothing required"}
-                {ch.extra > 0 && <span className="font-normal text-muted"> · +{ch.extra} optional</span>}
+    <li id={chapterDomId(ch.key)} className="rounded-lg border border-line bg-surface shadow-card">
+      <div className="flex gap-3 p-4 sm:gap-5 sm:p-5">
+        <div className="w-10 shrink-0 sm:w-12" aria-hidden>
+          <span className={cn("block text-[32px] leading-none font-bold tracking-tight tabular-nums sm:text-[40px]", done ? "text-ok" : "text-fg")}>{String(n).padStart(2, "0")}</span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="eyebrow">Chapter {n}</span>
+            {done && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-ok-soft px-1.5 py-px text-xs font-bold text-ok">
+                <Check size={13} strokeWidth={3} aria-hidden /> Complete
               </span>
-              {ch.total > 0 && (
-                <span className="block h-1.5 w-full max-w-40 overflow-hidden rounded-full bg-surface-2 sm:w-40" aria-hidden>
-                  <span className="block h-full rounded-full transition-[width] duration-500" style={{ width: `${pct * 100}%`, background: ch.complete ? "var(--ok)" : course.color }} />
-                </span>
+            )}
+          </div>
+          <h3 id={titleId} className="mt-1 text-lg leading-snug font-bold tracking-tight">
+            {ch.title}
+          </h3>
+          <p className="mt-1 text-[15px] leading-relaxed text-muted">{ch.description}</p>
+          <p className="mt-3 text-sm text-muted">
+            {count} {count === 1 ? "item" : "items"}
+            {ch.hours != null && ch.hours > 0 && <> · {fmtH(ch.hours)} h</>}
+            {ch.extra > 0 && <> · {ch.extra} optional</>}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
+            <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
+              {ch.total > 0 ? (
+                <>
+                  <ProgressBar value={pct} height={6} color={done ? "var(--ok)" : undefined} className="flex-1" />
+                  <span className="shrink-0 text-sm font-semibold tabular-nums">
+                    {ch.done}/{ch.total}
+                    <span className="sr-only"> done</span>
+                  </span>
+                </>
+              ) : (
+                <span className="text-sm text-muted">Nothing required</span>
               )}
-            </span>
-          </span>
-          <ChevronDown size={20} className={cn("mt-2.5 shrink-0 text-muted transition-transform duration-200", open && "rotate-180")} aria-hidden />
-        </button>
-      </h3>
+            </div>
+            <button
+              id={chapterButtonId(ch.key)}
+              type="button"
+              aria-expanded={open}
+              aria-controls={panelId}
+              aria-describedby={titleId}
+              onClick={onToggle}
+              className="-mr-2 inline-flex h-10 shrink-0 items-center gap-1.5 rounded-md px-2 text-[15px] font-semibold text-link hover:bg-surface-2"
+            >
+              {open ? "Hide details" : "Show details"}
+              <ChevronDown size={17} className={cn("transition-transform duration-200", open && "rotate-180")} aria-hidden />
+            </button>
+          </div>
+        </div>
+      </div>
       <div
         id={panelId}
         role="region"
-        aria-labelledby={chapterButtonId(ch.key)}
+        aria-labelledby={titleId}
         inert={!open}
         className={cn("grid transition-[grid-template-rows] duration-300 ease-out", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}
       >
         <div className="min-h-0 overflow-hidden">
-          <div className="divide-y divide-line border-t border-line px-4 sm:px-5 sm:pl-[4.75rem]">
+          <div className="divide-y divide-line border-t border-line px-4 sm:pr-5 sm:pl-[5.5rem]">
             {ch.items.map((item) => (
               <ItemRow key={item.id} course={course} item={item} bg={bg} />
             ))}
@@ -137,7 +147,7 @@ function ChapterCard({ course, bg, ch, n, open, onToggle }: { course: Course; bg
   );
 }
 
-/** Numbered, collapsible chapters with tickable rows. Open state is owned by the parent. */
+/** Numbered chapter cards with collapsible, tickable rows. Open state is owned by the parent. */
 export function Syllabus({
   course,
   bg,
@@ -145,6 +155,7 @@ export function Syllabus({
   isOpen,
   onToggle,
   onSetAll,
+  footer,
 }: {
   course: Course;
   bg: Background;
@@ -152,30 +163,37 @@ export function Syllabus({
   isOpen: (key: string) => boolean;
   onToggle: (key: string) => void;
   onSetAll: (open: boolean) => void;
+  footer?: ReactNode;
 }) {
   const allOpen = stats.every((c) => isOpen(c.key));
   const items = stats.reduce((a, c) => a + c.total, 0);
+  const done = stats.reduce((a, c) => a + c.done, 0);
   return (
     <section id="syllabus" aria-labelledby="syllabus-title">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
-          <h2 id="syllabus-title" className="text-xl font-bold tracking-tight">
-            Syllabus
+          <h2 id="syllabus-title" className="flex items-center gap-2 text-[22px] font-bold tracking-tight">
+            <ListChecks size={20} aria-hidden /> Syllabus
           </h2>
-          <p className="mt-1 text-sm text-muted">
-            {stats.length} chapters · {items} items to tick. Progress saves in this browser.
+          <p className="mt-1 text-[15px] text-muted">
+            {stats.length} chapters · {done} of {items} required items done. Progress saves in this browser.
           </p>
         </div>
-        <Button variant="secondary" onClick={() => onSetAll(!allOpen)} aria-label={allOpen ? "Collapse all chapters" : "Expand all chapters"}>
+        <button
+          type="button"
+          onClick={() => onSetAll(!allOpen)}
+          className="inline-flex h-10 items-center gap-1.5 rounded-md border border-line-strong bg-surface px-3 text-sm font-semibold text-fg hover:bg-surface-2"
+        >
           {allOpen ? <ChevronsDownUp size={16} aria-hidden /> : <ChevronsUpDown size={16} aria-hidden />}
           {allOpen ? "Collapse all" : "Expand all"}
-        </Button>
+        </button>
       </div>
       <ol className="space-y-3">
         {stats.map((ch, i) => (
           <ChapterCard key={ch.key} course={course} bg={bg} ch={ch} n={i + 1} open={isOpen(ch.key)} onToggle={() => onToggle(ch.key)} />
         ))}
       </ol>
+      {footer}
     </section>
   );
 }

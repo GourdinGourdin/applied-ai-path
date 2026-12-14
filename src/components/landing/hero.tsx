@@ -1,152 +1,159 @@
-import Link from "next/link";
-import { ArrowRight, Check, Clock, FolderGit2, Zap } from "lucide-react";
+import { ArrowRight, BookOpen, Check, Clock, FolderGit2, LayoutDashboard, MessageSquare, Route, Search } from "lucide-react";
+import { LogoMark } from "@/components/app-shell";
 import { CourseIcon } from "@/components/course-icon";
-import { Button, cn } from "@/components/ui";
+import { Button, ProgressBar, cn } from "@/components/ui";
 import { courses } from "@/lib/curriculum";
-import { facts, firstItem, hoursFor } from "./facts";
+import { facts, fmt, hoursFor, preview } from "./facts";
 
-const MOBILE_ROWS = 6;
-
-/** Dark hero band: headline, calls to action, key numbers and a preview of the track. */
+/** Full-bleed ink hero: headline, calls to action and a product preview built from real UI. */
 export function Hero() {
-  const stats = [
-    { value: facts.courses, label: "courses, from setup to job offers" },
-    { value: `${facts.hours.toLocaleString("en-US")} h`, label: "of guided work, with some coding experience" },
-    { value: facts.projects, label: "portfolio projects to show employers" },
-    { value: facts.questions, label: "interview questions with model answers" },
-    { value: facts.resources, label: `curated resources, ${facts.freeResources} of them free` },
-  ];
+  const checks = ["Free, no account needed", `${facts.courses} courses, about ${fmt(facts.hours)} hours`, "Progress saved in your browser"];
   return (
-    <section aria-labelledby="hero-title" className="relative isolate overflow-hidden bg-[#111318] text-white">
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
-        <div className="absolute -right-48 -top-56 size-[720px] rounded-full bg-brand/15 blur-3xl" />
-        <div className="absolute -bottom-64 -left-40 size-[520px] rounded-full bg-[#3B82F6]/10 blur-3xl" />
-        <div className="absolute inset-0 opacity-[0.06] [background-image:linear-gradient(to_right,white_1px,transparent_1px),linear-gradient(to_bottom,white_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_80%_70%_at_70%_20%,black,transparent)]" />
-      </div>
-
-      <div className="mx-auto grid max-w-6xl gap-14 px-4 pb-14 pt-14 sm:px-6 sm:pt-20 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)] lg:items-center lg:gap-12 lg:px-8 lg:pb-20 lg:pt-24">
-        <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1 text-sm font-medium text-white/80">
-            <span className="size-2 rounded-full bg-brand" aria-hidden />
-            Free career track · no account needed
-          </p>
-          <h1 id="hero-title" className="mt-6 text-[40px] font-bold leading-[1.04] tracking-tight sm:text-6xl lg:text-[64px]">
-            Become an applied AI engineer. <span className="text-brand">Build your way there.</span>
+    <section aria-labelledby="hero-title" className="ink-lines bg-ink text-ink-fg [--focus:var(--ink-fg)]">
+      <div className="mx-auto grid max-w-[1180px] gap-12 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-14 lg:px-10 lg:py-20">
+        <div className="min-w-0">
+          <p className="eyebrow !text-ink-muted">Free career track</p>
+          <h1 id="hero-title" className="mt-4 text-4xl font-extrabold leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+            Become an <span className="text-accent">applied AI engineer</span>, one project at a time.
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/70">
-            A project-based path from Python to job offers. Learn from hand-picked resources, practice with focused exercises, ship {facts.projects} portfolio projects and
-            rehearse every interview round, with your progress tracked as you go.
+          <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-muted">
+            A project-based path from Python to job offers. Learn from hand-picked resources, practice with short exercises, ship {facts.projects} portfolio projects and rehearse
+            every interview round.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Button href="/dashboard" size="lg">
-              Start the track <ArrowRight size={18} />
+              Start learning <ArrowRight size={18} aria-hidden />
             </Button>
-            <Link
-              href="/courses"
-              className="inline-flex h-13 items-center justify-center gap-2 rounded-xl border border-white/20 px-6 text-base font-semibold text-white transition-colors hover:border-white/40 hover:bg-white/10"
-            >
+            <Button href="/courses" variant="inverse" size="lg">
               Browse courses
-            </Link>
+            </Button>
           </div>
-          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/70">
-            {["Free to use", "No sign-up", "Progress saved in your browser"].map((t) => (
+          <ul className="mt-8 flex flex-col gap-2.5 text-[15px] text-ink-fg sm:flex-row sm:flex-wrap sm:gap-x-6">
+            {checks.map((t) => (
               <li key={t} className="inline-flex items-center gap-2">
-                <Check size={16} className="text-brand" aria-hidden />
+                <Check size={17} strokeWidth={2.6} className="shrink-0 text-ink-muted" aria-hidden />
                 {t}
               </li>
             ))}
           </ul>
         </div>
 
-        <TrackPreview />
-      </div>
-
-      <div className="border-t border-white/10">
-        <dl className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-10 sm:grid-cols-3 sm:px-6 lg:grid-cols-5 lg:px-8">
-          {stats.map((s, i) => (
-            <div key={s.label} className={cn("flex flex-col-reverse", i === stats.length - 1 && "col-span-2 sm:col-span-1")}>
-              <dt className="mt-1 text-sm leading-snug text-white/60">{s.label}</dt>
-              <dd className="text-3xl font-bold tracking-tight tabular-nums sm:text-4xl">{s.value}</dd>
-            </div>
-          ))}
-        </dl>
+        <ProductPreview />
       </div>
     </section>
   );
 }
 
-/** A product-style panel listing every course on the track, joined by a path line. */
-function TrackPreview() {
-  const hidden = courses.length - MOBILE_ROWS;
+const sideIcons = [LayoutDashboard, Route, BookOpen, MessageSquare, FolderGit2];
+const tabs = ["Home", "Learn", "Practice", "Build"];
+
+/**
+ * A static "screenshot" of the app on day one: top bar, ink sidebar, the continue card for course 0,
+ * its first real resources and the next courses. Uses the app's own surface tokens, so it follows the theme.
+ */
+function ProductPreview() {
+  const { course, nextUp, totalItems } = preview;
+  const done = 1;
+  const next = courses.slice(1, 3);
   return (
-    <div className="relative mx-auto w-full max-w-[520px] lg:mr-0">
-      <div className="rounded-3xl border border-white/10 bg-white/[0.04] p-2 shadow-[0_40px_120px_-30px_rgba(0,0,0,.8)] backdrop-blur-sm">
-        <div className="rounded-[20px] border border-white/10 bg-[#16181e]">
-          <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-4">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-white/50">Career track</p>
-              <p className="truncate text-base font-semibold">Applied AI engineer</p>
-            </div>
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-1 text-xs font-semibold text-white/80">
-              <Clock size={13} aria-hidden /> {facts.hours.toLocaleString("en-US")} h
+    <div aria-hidden className="mx-auto w-full max-w-[560px] min-w-0 select-none lg:mr-0">
+      <div className="overflow-hidden rounded-lg border border-white/15 bg-bg text-fg shadow-lift">
+        {/* Top bar */}
+        <div className="flex h-11 items-center gap-3 border-b border-line bg-surface px-3">
+          <span className="flex items-center gap-1.5 text-[13px] font-extrabold tracking-[-0.02em]">
+            <LogoMark size={20} />
+            <span className="hidden min-[400px]:inline">
+              applied<span className="text-accent-text">ai</span>path
             </span>
+          </span>
+          <span className="hidden items-center gap-0.5 rounded-md bg-surface-2 p-0.5 sm:flex">
+            {tabs.map((t, i) => (
+              <span key={t} className={cn("rounded px-2 py-0.5 text-[11px] font-semibold", i === 0 ? "bg-ink text-ink-fg" : "text-fg")}>
+                {t}
+              </span>
+            ))}
+          </span>
+          <span className="ml-auto hidden h-7 w-28 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 text-[11px] text-muted md:flex">
+            <Search size={12} /> Search
+          </span>
+          <span className="ml-auto grid size-7 place-items-center rounded-full bg-ink text-[10px] font-extrabold text-ink-fg md:ml-0">L1</span>
+        </div>
+
+        <div className="flex">
+          {/* Sidebar */}
+          <div className="hidden w-12 shrink-0 flex-col items-center gap-1.5 bg-ink py-3 sm:flex">
+            {sideIcons.map((Icon, i) => (
+              <span key={i} className={cn("relative grid size-8 place-items-center rounded-md", i === 0 ? "bg-ink-2 text-ink-fg" : "text-ink-muted")}>
+                {i === 0 && <span className="absolute inset-y-1.5 -left-2 w-[3px] rounded-r bg-accent" />}
+                <Icon size={15} />
+              </span>
+            ))}
           </div>
-          <div className="relative px-3 py-3">
-            <span aria-hidden className="absolute bottom-7 left-[35px] top-7 w-0.5 rounded-full bg-linear-to-b from-brand via-white/15 to-white/5" />
-            <ol className="relative" aria-label="Courses on the track">
-              {courses.map((c, i) => (
-                <li
-                  key={c.id}
-                  className={cn(
-                    "relative items-center gap-3 rounded-xl px-2 py-1.5",
-                    i === 0 ? "flex bg-white/[0.06] ring-1 ring-brand/40" : i < MOBILE_ROWS ? "flex" : "hidden sm:flex",
-                  )}
-                >
-                  <CourseIcon course={c} size={32} className="ring-4 ring-[#16181e]" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">
-                      <span className="text-white/40">{i}.</span> {c.s}
-                    </p>
-                    <p className="text-xs text-white/50">{c.level}</p>
+
+          {/* Main */}
+          <div className="min-w-0 flex-1 space-y-3 p-3 sm:p-4">
+            <div className="rounded-lg bg-ink p-4 text-ink-fg">
+              <div className="flex items-start gap-3">
+                <CourseIcon course={course} size={36} />
+                <div className="min-w-0 flex-1">
+                  <div className="eyebrow !text-[10px] !leading-3 !text-ink-muted">Continue learning · Course 00</div>
+                  <div className="mt-1 truncate text-[15px] font-bold tracking-tight">{course.t}</div>
+                  <div className="mt-1 flex items-center gap-3 text-[11px] text-ink-muted">
+                    <span className="inline-flex items-center gap-1">
+                      <Clock size={11} /> {facts.firstCourseHours} h
+                    </span>
+                    <span>{course.level}</span>
                   </div>
-                  {i === 0 ? (
-                    <span className="shrink-0 rounded-full bg-brand px-2 py-0.5 text-xs font-semibold text-brand-ink">Start here</span>
-                  ) : (
-                    <span className="shrink-0 text-xs font-medium tabular-nums text-white/50">{hoursFor(c)} h</span>
-                  )}
-                </li>
+                </div>
+              </div>
+              <div className="mt-3 flex items-center gap-2.5">
+                <ProgressBar value={done / totalItems} height={6} track="rgba(255,255,255,.12)" className="flex-1" />
+                <span className="text-[11px] font-semibold tabular-nums">
+                  {done}/{totalItems}
+                </span>
+                <span className="rounded-md bg-ink-2 px-2.5 py-1 text-[11px] font-semibold ring-1 ring-inset ring-white/10">Continue</span>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-line bg-surface">
+              <div className="flex items-center justify-between border-b border-line px-3 py-2">
+                <span className="eyebrow !text-[10px] !leading-3">Next up</span>
+                <span className="text-[11px] text-muted">Resources</span>
+              </div>
+              <ul className="divide-y divide-line">
+                {nextUp.map((r, i) => (
+                  <li key={r.title} className="flex items-center gap-2.5 px-3 py-2">
+                    <span className={cn("grid size-4 shrink-0 place-items-center rounded-[4px]", i < done ? "bg-ok text-surface" : "border-[1.5px] border-line-strong")}>
+                      {i < done && <Check size={11} strokeWidth={3} />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className={cn("block truncate text-[12px] font-semibold", i < done && "text-muted line-through")}>{r.title}</span>
+                      <span className="block truncate text-[11px] text-muted">
+                        {r.source} · {r.minutes} min
+                      </span>
+                    </span>
+                    <span className="shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-[10px] font-semibold text-muted">+{r.xp} XP</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="hidden grid-cols-2 gap-3 min-[400px]:grid">
+              {next.map((c, i) => (
+                <div key={c.id} className="min-w-0 rounded-lg border border-line bg-surface p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="eyebrow !text-[10px] !leading-3">Course {String(i + 1).padStart(2, "0")}</span>
+                    <CourseIcon course={c} size={22} />
+                  </div>
+                  <div className="mt-1 truncate text-[12px] font-bold">{c.s}</div>
+                  <div className="mt-1 text-[11px] text-muted">
+                    {c.level} · {hoursFor(c)} h
+                  </div>
+                </div>
               ))}
-              {hidden > 0 && (
-                <li className="relative flex items-center gap-3 px-2 py-1.5 sm:hidden">
-                  <span aria-hidden className="grid size-8 place-items-center rounded-xl bg-white/10 text-xs font-semibold ring-4 ring-[#16181e]">
-                    +{hidden}
-                  </span>
-                  <span className="text-sm text-white/60">{hidden} more courses, up to interviews and offers</span>
-                </li>
-              )}
-            </ol>
+            </div>
           </div>
         </div>
-      </div>
-
-      <div className="absolute -bottom-8 -left-4 hidden w-[300px] rounded-2xl border border-line bg-surface p-4 text-fg shadow-2xl sm:block lg:-left-14" aria-hidden>
-        <p className="text-xs font-medium text-muted">Next up in course 0</p>
-        <div className="mt-2 flex items-start gap-3">
-          <span className="mt-0.5 size-5 shrink-0 rounded-md border-2 border-line" />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold leading-snug">{firstItem.title}</p>
-            <p className="mt-0.5 truncate text-xs text-muted">
-              {firstItem.source} · {firstItem.minutes} min
-            </p>
-          </div>
-          <span className="shrink-0 rounded-full bg-surface-2 px-2 py-0.5 text-xs font-semibold text-muted">+{firstItem.xp} XP</span>
-        </div>
-      </div>
-
-      <div className="absolute -right-3 -top-5 hidden items-center gap-2 rounded-full border border-line bg-surface px-3 py-2 text-sm font-semibold text-fg shadow-xl sm:inline-flex lg:-right-6" aria-hidden>
-        <FolderGit2 size={16} className="text-muted" /> {facts.projects} portfolio projects
-        <span className="mx-1 h-4 w-px bg-line" />
-        <Zap size={16} className="text-yellow-500" /> XP for every step
       </div>
     </div>
   );

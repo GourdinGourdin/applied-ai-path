@@ -2,8 +2,8 @@
 import { CheckCircle2 } from "lucide-react";
 import { todayKey } from "@/lib/curriculum";
 import { progressActions, type ProgressState } from "@/lib/progress";
-import { Card, ProgressRing, cn } from "@/components/ui";
-import { CardHead, fmtNum } from "./bits";
+import { Chip, ProgressRing } from "@/components/ui";
+import { RailCard, fmtNum } from "./bits";
 
 const GOALS = [50, 100, 200];
 
@@ -14,54 +14,38 @@ export function DailyGoal({ s }: { s: ProgressState }) {
   const met = today >= goal;
 
   return (
-    <Card id="daily-goal" className="flex h-full flex-col p-6">
-      <section aria-labelledby="goal-title" className="flex h-full flex-col">
-        <CardHead
-          id="goal-title"
-          title="Daily goal"
-          sub={
-            met ? (
+    <RailCard id="goal-title" title="Daily goal">
+      <div className="mt-4 flex items-center gap-4">
+        <ProgressRing value={today / goal} size={68} stroke={7} color={met ? "var(--ok)" : "var(--accent)"} className="shrink-0">
+          <span className="text-[13px] font-bold tabular-nums">{Math.min(100, Math.round((today / goal) * 100))}%</span>
+        </ProgressRing>
+        <div className="min-w-0">
+          <p className="font-bold tabular-nums">
+            {fmtNum(today)} of {fmtNum(goal)} XP today
+          </p>
+          <p className="mt-0.5 text-sm text-muted">
+            {met ? (
               <span className="inline-flex items-center gap-1 font-medium text-ok">
-                <CheckCircle2 size={14} aria-hidden /> Goal reached today
+                <CheckCircle2 size={14} aria-hidden /> Goal reached
               </span>
             ) : (
-              `${fmtNum(goal - today)} XP to go today`
-            )
-          }
-        />
-        <div className="flex flex-1 items-center justify-center py-6">
-          <ProgressRing value={today / goal} size={152} stroke={14} color={met ? "var(--ok)" : "var(--accent)"}>
-            <span className="text-center">
-              <span className="block text-4xl font-bold tracking-tight tabular-nums">{fmtNum(today)}</span>
-              <span className="block text-[13px] font-medium text-muted">of {fmtNum(goal)} XP</span>
-            </span>
-          </ProgressRing>
-        </div>
-        <div role="group" aria-labelledby="goal-picker-label">
-          <p id="goal-picker-label" className="text-sm font-semibold">
-            Set your daily goal
+              `${fmtNum(goal - today)} XP to go`
+            )}
           </p>
-          <div className="mt-2 grid grid-cols-3 gap-2">
-            {GOALS.map((g) => {
-              const on = goal === g;
-              return (
-                <button
-                  key={g}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => progressActions.setPrefs({ dailyGoal: g })}
-                  className={cn(
-                    "h-11 rounded-xl border text-sm font-semibold tabular-nums transition-colors",
-                    on ? "border-fg bg-fg text-bg" : "border-line bg-surface hover:border-fg/40 hover:bg-surface-2",
-                  )}
-                >
-                  {g} XP
-                </button>
-              );
-            })}
-          </div>
         </div>
-      </section>
-    </Card>
+      </div>
+      <div role="group" aria-labelledby="goal-picker-label" className="mt-4 border-t border-line pt-4">
+        <p id="goal-picker-label" className="eyebrow">
+          Set your goal
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {GOALS.map((g) => (
+            <Chip key={g} active={goal === g} onClick={() => progressActions.setPrefs({ dailyGoal: g })} className="tabular-nums">
+              {g} XP
+            </Chip>
+          ))}
+        </div>
+      </div>
+    </RailCard>
   );
 }

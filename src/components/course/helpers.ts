@@ -1,7 +1,7 @@
 "use client";
 // Small helpers shared by the catalog and the course page.
 import { useSyncExternalStore } from "react";
-import type { Background, Course, Resource } from "@/data/types";
+import type { Background, Resource } from "@/data/types";
 
 export const bgLabel: Record<Background, string> = {
   new: "New to coding",
@@ -23,9 +23,6 @@ export function useHydrated() {
     () => false,
   );
 }
-
-/** The course colour mixed into a surface token, for tinted backgrounds. */
-export const tint = (c: Course, pct: number, base = "var(--surface)") => `color-mix(in srgb, ${c.color} ${pct}%, ${base})`;
 
 /** "Beginners only" / "Skip if professional" tag for resources limited to some backgrounds. */
 export function audienceTag(r: Resource) {

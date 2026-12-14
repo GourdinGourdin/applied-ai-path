@@ -1,121 +1,87 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, BookOpen, ChevronDown, Code, FolderGit2, MessageSquare } from "lucide-react";
+import { ArrowRight, BookOpen, ChevronDown, ChevronRight, Clock, FolderGit2, MessageSquare, Scale } from "lucide-react";
 import { CourseIcon } from "@/components/course-icon";
-import { Button, Card, LevelBadge, Pill, cn } from "@/components/ui";
+import { ArtSummit } from "@/components/illustrations";
+import { Button, Card, Eyebrow, Pill, SectionTitle, TextLink, cn } from "@/components/ui";
 import { courseById, courseNumber } from "@/data/courses";
 import { portfolio, roles } from "@/data/content";
-import { DEFAULT_HPW, coursesAtLevel, facts, hoursFor, levels } from "./facts";
+import { DEFAULT_HPW, facts, fmt } from "./facts";
 import { TrackGrid } from "./track-grid";
 
-const linkCls = "inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold underline-offset-4 hover:underline";
+const container = "mx-auto w-full max-w-[1180px] px-4 sm:px-6 lg:px-10";
+const inlineLink = "font-semibold text-link underline underline-offset-4";
+const pad2 = (n: number) => String(n).padStart(2, "0");
 
+/** Landing section: eyebrow, SectionTitle (with icon and optional "See all") and content. */
 function Section({
   id,
-  kicker,
+  eyebrow,
   title,
   subtitle,
+  icon,
   action,
   children,
   className,
 }: {
   id: string;
-  kicker: string;
+  eyebrow: string;
   title: ReactNode;
   subtitle?: ReactNode;
+  icon?: ReactNode;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
 }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className={cn("py-16 sm:py-24", className)}>
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-          <div className="max-w-2xl">
-            <p className="inline-flex items-center gap-2 text-sm font-semibold text-muted">
-              <span className="h-1.5 w-6 rounded-full bg-brand" aria-hidden />
-              {kicker}
-            </p>
-            <h2 id={`${id}-title`} className="mt-3 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
-              {title}
-            </h2>
-            {subtitle && <p className="mt-3 text-lg text-muted">{subtitle}</p>}
-          </div>
-          {action}
-        </div>
+    <section id={id} aria-labelledby={`${id}-title`} className={cn("py-14 sm:py-16", className)}>
+      <div className={container}>
+        <Eyebrow className="mb-2">{eyebrow}</Eyebrow>
+        <SectionTitle title={<span id={`${id}-title`}>{title}</span>} subtitle={subtitle} icon={icon} action={action} className="mb-6" />
         {children}
       </div>
     </section>
   );
 }
 
-/** Skills grouped by level, each chip tagged with its course colour. */
-export function SkillsSection() {
-  const skillCount = new Set(levels.flatMap((l) => coursesAtLevel(l.level).flatMap((c) => c.skills))).size;
+/** Dense row of key numbers, all computed from the curriculum. */
+export function StatsBand() {
+  const stats = [
+    { value: facts.courses, label: "courses, from setup to job offers" },
+    { value: `${fmt(facts.hours)} h`, label: "of guided work if you can code a little" },
+    { value: facts.projects, label: "portfolio projects to show employers" },
+    { value: facts.questions, label: "interview questions with model answers" },
+    { value: facts.resources, label: `curated resources, ${facts.freeResources} of them free` },
+  ];
   return (
-    <Section
-      id="skills"
-      kicker="Skills you'll learn"
-      title="From Python basics to production AI systems"
-      subtitle={`${skillCount} practical skills across ${facts.courses} courses, from Python and SQL to MCP, evals and fine-tuning.`}
-    >
-      <div className="grid gap-4 lg:grid-cols-3">
-        {levels.map((l) => {
-          const list = coursesAtLevel(l.level);
-          const hours = list.reduce((a, c) => a + hoursFor(c), 0);
-          const first = courseNumber(list[0]);
-          const last = courseNumber(list[list.length - 1]);
-          return (
-            <Card key={l.level} className="flex flex-col p-6">
-              <div className="flex items-center justify-between gap-3">
-                <LevelBadge level={l.level} />
-                <span className="text-[13px] font-medium text-muted">
-                  Courses {first}–{last} · {hours} h
-                </span>
-              </div>
-              <h3 className="mt-4 text-xl font-bold tracking-tight">{l.title}</h3>
-              <p className="mt-1 text-[15px] text-muted">{l.blurb}</p>
-              <ul className="mt-5 flex flex-wrap gap-2" aria-label={`${l.title} skills`}>
-                {list.flatMap((c) =>
-                  c.skills.map((sk) => (
-                    <li key={c.id + sk} className="inline-flex items-center gap-2 rounded-full border border-line bg-bg px-3 py-1.5 text-sm font-medium">
-                      <span className="size-2 shrink-0 rounded-full" style={{ background: c.color }} aria-hidden />
-                      {sk}
-                    </li>
-                  )),
-                )}
-              </ul>
-              <div className="mt-auto pt-6">
-                <ul className="flex flex-wrap gap-x-4 gap-y-2 border-t border-line pt-4 text-[13px] text-muted" aria-label={`${l.title} courses`}>
-                  {list.map((c) => (
-                    <li key={c.id} className="inline-flex items-center gap-1.5">
-                      <CourseIcon course={c} size={20} className="rounded-md" />
-                      {c.s}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </Card>
-          );
-        })}
+    <section aria-label="The track in numbers" className="border-b border-line bg-surface">
+      <div className={container}>
+        <dl className="grid grid-cols-2 gap-px bg-line lg:grid-cols-5">
+          {stats.map((s, i) => (
+            <div key={s.label} className={cn("flex flex-col-reverse bg-surface px-4 py-6 sm:px-6", i === stats.length - 1 && "col-span-2 lg:col-span-1")}>
+              <dt className="mt-1 text-sm leading-snug text-muted">{s.label}</dt>
+              <dd className="text-[26px] font-extrabold leading-tight tracking-tight tabular-nums sm:text-3xl">{s.value}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
-    </Section>
+    </section>
   );
 }
 
-export function TrackSection() {
+export function CoursesSection() {
   return (
     <Section
-      id="track"
-      kicker="The track"
-      title={`${facts.courses} courses, one clear path`}
-      subtitle="Each course has core concepts, guided resources, exercises and a self-test, and most end in a portfolio project. Pass the self-test and you're ready for the next one."
+      id="courses"
+      eyebrow="Curriculum"
+      title="Courses on the track"
+      subtitle={`${facts.courses} courses in order. Each has core concepts, guided resources, exercises and a self-test, and most end in a portfolio project.`}
+      icon={<BookOpen size={22} className="text-muted" aria-hidden />}
       action={
-        <Link href="/courses" className={linkCls}>
-          Browse all courses <ArrowRight size={16} aria-hidden />
-        </Link>
+        <TextLink href="/courses">
+          See all <ChevronRight size={16} aria-hidden />
+        </TextLink>
       }
-      className="border-y border-line bg-surface"
     >
       <TrackGrid />
     </Section>
@@ -125,40 +91,42 @@ export function TrackSection() {
 export function HowItWorks() {
   const steps = [
     {
-      icon: BookOpen,
-      title: "Learn from curated resources",
+      eyebrow: "Learn",
+      title: "Read and watch the best material",
       text: `${facts.resources} hand-picked courses, docs, videos and books, core first and optional for depth. ${facts.freeResources} of them are free.`,
     },
-    { icon: Code, title: "Practice with exercises", text: "Short, focused builds after each block of reading, so the concepts turn into code you wrote yourself." },
+    { eyebrow: "Practice", title: "Turn it into code", text: "Short, focused exercises after each block of reading, so every concept becomes something you wrote yourself." },
     {
-      icon: FolderGit2,
-      title: "Build portfolio projects",
-      text: `${facts.projects} projects with clear acceptance criteria. Each one reuses the last, so you finish with a coherent body of work.`,
+      eyebrow: "Build",
+      title: "Ship a portfolio project",
+      text: `${facts.projects} projects with acceptance criteria. Each reuses the last, so you finish with one coherent body of work.`,
     },
     {
-      icon: MessageSquare,
-      title: "Prove it",
+      eyebrow: "Prove",
+      title: "Pass the self-test",
       text: `Every course ends in a self-test. Then drill ${facts.questions} interview questions and ${facts.designPrompts} AI system design prompts.`,
     },
   ];
   return (
-    <Section id="how" kicker="How it works" title="Learn, practice, build, prove" subtitle="The same four-step loop in every course. You earn XP for every step you tick off.">
-      <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <Section
+      id="how"
+      eyebrow="How it works"
+      title="The same four steps in every course"
+      subtitle="Tick off each step as you go. Every item earns XP and moves your progress bar."
+      className="border-y border-line bg-surface"
+    >
+      <ol className="grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
         {steps.map((s, i) => (
-          <li key={s.title} className="relative rounded-2xl border border-line bg-surface p-6">
-            <div className="flex items-center justify-between">
-              <span className="grid size-12 place-items-center rounded-xl bg-brand text-brand-ink" aria-hidden>
-                <s.icon size={22} />
-              </span>
-              <span className="text-5xl font-bold tabular-nums text-fg/10" aria-hidden>
-                {i + 1}
-              </span>
+          <li key={s.title} className="bg-surface p-5 sm:p-6">
+            <div className="text-5xl font-extrabold leading-none tracking-tight tabular-nums" aria-hidden>
+              {pad2(i + 1)}
             </div>
-            <h3 className="mt-5 text-lg font-bold tracking-tight">
+            <Eyebrow className="mt-5">
               <span className="sr-only">Step {i + 1}: </span>
-              {s.title}
-            </h3>
-            <p className="mt-2 text-[15px] text-muted">{s.text}</p>
+              {s.eyebrow}
+            </Eyebrow>
+            <h3 className="mt-1.5 text-lg font-bold leading-snug tracking-tight">{s.title}</h3>
+            <p className="mt-2 text-[15px] leading-relaxed text-muted">{s.text}</p>
           </li>
         ))}
       </ol>
@@ -170,40 +138,40 @@ export function PortfolioSection() {
   return (
     <Section
       id="portfolio"
-      kicker="Your portfolio"
+      eyebrow="Your portfolio"
       title={`${facts.projects} projects you can show in an interview`}
-      subtitle="Each project has clear acceptance criteria, and each builds on the last, so you finish with a body of work a reviewer can follow."
+      subtitle="Each project has acceptance criteria and builds on the last, so a reviewer can follow your work from template to production."
+      icon={<FolderGit2 size={22} className="text-muted" aria-hidden />}
       action={
-        <Link href="/projects" className={linkCls}>
-          See project briefs <ArrowRight size={16} aria-hidden />
-        </Link>
+        <TextLink href="/projects">
+          See all <ChevronRight size={16} aria-hidden />
+        </TextLink>
       }
-      className="border-y border-line bg-surface"
     >
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {portfolio.map((p) => {
-          const c = courseById(p.courseId);
-          return (
-            <li key={p.name} className="flex flex-col rounded-2xl border border-line bg-bg p-5">
-              {c && (
-                <div className="flex items-center gap-2.5 text-[13px] font-medium text-muted">
-                  <CourseIcon course={c} size={28} className="rounded-lg" />
-                  Course {courseNumber(c)} · {c.s}
+      <div className="rounded-lg bg-surface-2 p-3 sm:p-5">
+        <ul className="grid gap-3 md:grid-cols-2">
+          {portfolio.map((p) => {
+            const c = courseById(p.courseId);
+            return (
+              <li key={p.name} className="flex min-w-0 gap-4 rounded-lg border border-line bg-surface p-4 shadow-card">
+                {c && <CourseIcon course={c} size={36} />}
+                <div className="min-w-0 flex-1">
+                  <Eyebrow>{c ? `Project · Course ${pad2(courseNumber(c))}` : "Project"}</Eyebrow>
+                  <h3 className="mt-1 font-bold leading-snug tracking-tight">{p.name}</h3>
+                  <p className="mt-1 text-[15px] leading-relaxed text-muted">{p.blurb}</p>
+                  <ul className="mt-3 flex flex-wrap gap-1.5" aria-label={`${p.name} stack`}>
+                    {p.stack.map((t) => (
+                      <li key={t} className="rounded-md bg-surface-2 px-2 py-0.5 text-[13px] font-semibold">
+                        {t}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-              )}
-              <h3 className="mt-4 text-lg font-bold leading-snug tracking-tight">{p.name}</h3>
-              <p className="mt-1.5 text-[15px] text-muted">{p.blurb}</p>
-              <ul className="mt-auto flex flex-wrap gap-1.5 pt-4" aria-label="Stack">
-                {p.stack.map((t) => (
-                  <li key={t}>
-                    <Pill tone="outline">{t}</Pill>
-                  </li>
-                ))}
-              </ul>
-            </li>
-          );
-        })}
-      </ul>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </Section>
   );
 }
@@ -217,21 +185,23 @@ export function RolesSection() {
   return (
     <Section
       id="roles"
-      kicker="Where this role fits"
+      eyebrow="Where the role fits"
       title="Applied AI engineer vs. related roles"
-      subtitle="You build products on top of foundation models. You don't need to train them from scratch, but you do need to ship, measure and improve them."
+      subtitle="You build products on top of foundation models. You don't train them from scratch, but you do ship, measure and improve them."
+      icon={<Scale size={22} className="text-muted" aria-hidden />}
+      className="border-y border-line bg-surface"
     >
-      <ul className="grid gap-4 sm:grid-cols-2 lg:hidden">
+      <ul className="grid gap-3 sm:grid-cols-2 lg:hidden">
         {roles.map((r) => (
-          <li key={r.role} className={cn("rounded-2xl border p-5", r.me ? "border-fg bg-surface ring-1 ring-fg" : "border-line bg-surface")}>
+          <li key={r.role} className={cn("rounded-lg border bg-surface p-5 shadow-card", r.me ? "border-fg" : "border-line")}>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-lg font-bold tracking-tight">{r.role}</h3>
-              {r.me && <Pill tone="brand">This track</Pill>}
+              {r.me && <Pill tone="dark">This track</Pill>}
             </div>
             <dl className="mt-3 space-y-3 text-[15px]">
               {cols.map((c) => (
                 <div key={c.key}>
-                  <dt className="text-[13px] font-semibold text-muted">{c.label}</dt>
+                  <dt className="eyebrow">{c.label}</dt>
                   <dd className="mt-0.5">{r[c.key]}</dd>
                 </div>
               ))}
@@ -240,16 +210,16 @@ export function RolesSection() {
         ))}
       </ul>
 
-      <div className="hidden overflow-hidden rounded-2xl border border-line bg-surface lg:block">
+      <Card className="hidden overflow-hidden lg:block">
         <table className="w-full text-left text-[15px]">
           <caption className="sr-only">How the applied AI engineer role compares with related roles</caption>
-          <thead className="bg-surface-2 text-[13px] text-muted">
+          <thead className="border-b border-line bg-surface-2">
             <tr>
-              <th scope="col" className="w-[19%] px-5 py-3 font-semibold">
+              <th scope="col" className="eyebrow w-[20%] px-5 py-3">
                 Role
               </th>
               {cols.map((c) => (
-                <th key={c.key} scope="col" className="px-5 py-3 font-semibold">
+                <th key={c.key} scope="col" className="eyebrow px-5 py-3">
                   {c.label}
                 </th>
               ))}
@@ -257,17 +227,17 @@ export function RolesSection() {
           </thead>
           <tbody className="divide-y divide-line">
             {roles.map((r) => (
-              <tr key={r.role} className={r.me ? "bg-brand/10" : undefined}>
-                <th scope="row" className="px-5 py-4 align-top font-semibold">
+              <tr key={r.role} className={r.me ? "bg-bg" : undefined}>
+                <th scope="row" className="px-5 py-4 align-top font-bold">
                   <span className="block">{r.role}</span>
                   {r.me && (
-                    <Pill tone="brand" className="mt-2">
+                    <Pill tone="dark" className="mt-2">
                       This track
                     </Pill>
                   )}
                 </th>
                 {cols.map((c) => (
-                  <td key={c.key} className={cn("px-5 py-4 align-top", r.me ? "text-fg" : "text-muted")}>
+                  <td key={c.key} className={cn("px-5 py-4 align-top leading-relaxed", r.me ? "text-fg" : "text-muted")}>
                     {r[c.key]}
                   </td>
                 ))}
@@ -275,7 +245,7 @@ export function RolesSection() {
             ))}
           </tbody>
         </table>
-      </div>
+      </Card>
     </Section>
   );
 }
@@ -296,8 +266,8 @@ export function FaqSection() {
       q: "Do I need a bootcamp?",
       a: (
         <>
-          No. The track is built so free and low-cost resources cover everything. If you want live deadlines, feedback and peers, paid cohorts are listed on the{" "}
-          <Link href="/resources" className="font-semibold text-fg underline underline-offset-4">
+          No. Free and low-cost resources cover everything. If you want live deadlines, feedback and peers, paid cohorts are listed on the{" "}
+          <Link href="/resources" className={inlineLink}>
             resources page
           </Link>
           , but they&apos;re optional.
@@ -308,10 +278,9 @@ export function FaqSection() {
       q: "How long does it take?",
       a: (
         <>
-          About {hoursByBg.some.toLocaleString("en-US")} hours if you can already code a little, {hoursByBg.new.toLocaleString("en-US")} if you&apos;re new to programming and{" "}
-          {hoursByBg.dev.toLocaleString("en-US")} if you&apos;re already a developer. At {DEFAULT_HPW} hours a week that&apos;s roughly {facts.monthsAtDefault} months; at 25
-          hours, about {facts.monthsAt25}. Use the{" "}
-          <Link href="/track" className="font-semibold text-fg underline underline-offset-4">
+          About {fmt(hoursByBg.some)} hours if you can already code a little, {fmt(hoursByBg.new)} if you&apos;re new to programming and {fmt(hoursByBg.dev)} if you&apos;re
+          already a developer. At {DEFAULT_HPW} hours a week that&apos;s roughly {facts.monthsAtDefault} months; at 25 hours, about {facts.monthsAt25}. Use the{" "}
+          <Link href="/track" className={inlineLink}>
             track calculator
           </Link>{" "}
           to get dates for your own pace and start date.
@@ -323,7 +292,7 @@ export function FaqSection() {
       a: (
         <>
           None in particular, and no degree or machine-learning background. If you&apos;re new to programming, the software foundations course starts with Python from scratch
-          and your plan adds beginner resources. If you already code, you skim the foundations and go straight to building the template project.
+          and your plan adds beginner resources. If you already code, skim the foundations and go straight to building the template project.
         </>
       ),
     },
@@ -333,7 +302,7 @@ export function FaqSection() {
         <>
           In this browser, using local storage. Nothing is sent to a server and there&apos;s no account to create. To move to another device or keep a backup, export your progress
           from the{" "}
-          <Link href="/dashboard" className="font-semibold text-fg underline underline-offset-4">
+          <Link href="/dashboard" className={inlineLink}>
             dashboard
           </Link>{" "}
           and import it on the other side.
@@ -342,46 +311,66 @@ export function FaqSection() {
     },
   ];
   return (
-    <Section id="faq" kicker="Questions" title="Frequently asked questions">
-      <div className="mx-auto max-w-3xl space-y-3">
-        {faqs.map((f) => (
-          <details key={f.q} className="group rounded-2xl border border-line bg-surface open:shadow-[0_8px_30px_-16px_rgba(0,0,0,.2)]">
-            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 rounded-2xl px-5 py-4 text-left text-base font-semibold hover:bg-surface-2/60 [&::-webkit-details-marker]:hidden">
-              {f.q}
-              <ChevronDown size={20} className="shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
-            </summary>
-            <div className="px-5 pb-5 text-[15px] leading-relaxed text-muted">{f.a}</div>
-          </details>
-        ))}
+    <section id="faq" aria-labelledby="faq-title" className="py-14 sm:py-16">
+      <div className={cn(container, "grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:gap-14")}>
+        <div>
+          <Eyebrow className="mb-2">Questions</Eyebrow>
+          <h2 id="faq-title" className="flex items-center gap-2 text-[22px] font-bold tracking-tight">
+            <MessageSquare size={22} className="text-muted" aria-hidden />
+            Frequently asked questions
+          </h2>
+          <p className="mt-2 text-[15px] text-muted">
+            Anything else? The{" "}
+            <Link href="/resources" className={inlineLink}>
+              resources page
+            </Link>{" "}
+            lists every link on the track with its price and length.
+          </p>
+        </div>
+        <div className="border-t border-line">
+          {faqs.map((f) => (
+            <details key={f.q} className="group border-b border-line">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-left text-[17px] font-semibold hover:text-fg/80 [&::-webkit-details-marker]:hidden">
+                {f.q}
+                <ChevronDown size={20} className="shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
+              </summary>
+              <div className="max-w-2xl pb-5 text-[15px] leading-relaxed text-muted">{f.a}</div>
+            </details>
+          ))}
+        </div>
       </div>
-    </Section>
+    </section>
   );
 }
 
 export function FinalCta() {
   return (
-    <section aria-labelledby="cta-title" className="px-4 pb-20 sm:px-6 sm:pb-24 lg:px-8">
-      <div className="relative isolate mx-auto max-w-6xl overflow-hidden rounded-3xl bg-[#111318] px-6 py-12 text-white ring-1 ring-white/10 sm:px-12 sm:py-16">
-        <div aria-hidden className="pointer-events-none absolute -right-32 -top-40 -z-10 size-[480px] rounded-full bg-brand/20 blur-3xl" />
-        <div className="grid items-center gap-8 lg:grid-cols-[1fr_auto]">
-          <div className="max-w-2xl">
-            <h2 id="cta-title" className="text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
-              Start with course 0 <span className="text-brand">today</span>
+    <section aria-labelledby="cta-title" className="pb-14 sm:pb-16">
+      <div className={container}>
+        <div className="ink-lines flex items-center gap-8 overflow-hidden rounded-xl bg-ink px-6 py-10 text-ink-fg sm:px-10 [--focus:var(--ink-fg)]">
+          <div className="min-w-0 flex-1">
+            <div className="eyebrow !text-ink-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <Clock size={13} aria-hidden /> Course 00 · about {facts.firstCourseHours} hours
+              </span>
+            </div>
+            <h2 id="cta-title" className="mt-3 text-[28px] font-bold leading-tight tracking-tight sm:text-4xl">
+              Start with course 0 today
             </h2>
-            <p className="mt-4 text-lg text-white/70">
-              About {facts.firstCourseHours} hours to set up your machine, call three model APIs from one script and start a public learning log. Your progress saves as you go.
+            <p className="mt-3 max-w-2xl text-base leading-relaxed text-ink-muted sm:text-lg">
+              Set up your machine, call three model APIs from one script and start a public learning log. Your progress saves as you go.
             </p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <Button href="/dashboard" size="lg">
+                Start learning <ArrowRight size={18} aria-hidden />
+              </Button>
+              <Button href="/track" variant="inverse" size="lg">
+                Plan your timeline
+              </Button>
+            </div>
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row lg:flex-col">
-            <Button href="/dashboard" size="lg">
-              Start the track <ArrowRight size={18} />
-            </Button>
-            <Link
-              href="/track"
-              className="inline-flex h-13 items-center justify-center gap-2 rounded-xl border border-white/20 px-6 text-base font-semibold text-white transition-colors hover:border-white/40 hover:bg-white/10"
-            >
-              Plan your timeline
-            </Link>
+          <div className="hidden shrink-0 md:block" aria-hidden>
+            <ArtSummit size={200} />
           </div>
         </div>
       </div>

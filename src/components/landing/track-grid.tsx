@@ -1,32 +1,34 @@
-"use client";
 import Link from "next/link";
-import { ArrowRight, Briefcase } from "lucide-react";
+import { ChevronRight, Route } from "lucide-react";
 import { CourseCard } from "@/components/course-card";
 import { courses } from "@/lib/curriculum";
 
-/** Every course on the track as a compact card, ending in a tile that points at the job hunt. */
+/** Every course on the track as a catalog card, ending in a tile that opens the dated plan. */
 export function TrackGrid() {
   return (
-    <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {courses.map((c) => (
-        <li key={c.id}>
-          <CourseCard course={c} compact />
+        <li key={c.id} className="min-w-0">
+          <CourseCard course={c} />
         </li>
       ))}
-      <li>
+      <li className="min-w-0">
         <Link
           href="/track"
-          className="group flex h-full min-h-56 flex-col justify-between rounded-2xl bg-[#111318] p-5 text-white ring-1 ring-white/10 transition hover:-translate-y-0.5 hover:shadow-[0_8px_30px_-12px_rgba(0,0,0,.5)]"
+          className="ink-lines group flex h-full min-h-56 flex-col rounded-lg bg-ink p-5 text-ink-fg transition-colors hover:bg-ink-2 sm:p-6"
         >
-          <span className="grid size-11 place-items-center rounded-xl bg-brand text-brand-ink" aria-hidden>
-            <Briefcase size={22} />
-          </span>
-          <span>
-            <span className="block text-lg font-bold leading-snug tracking-tight">Then: apply with a portfolio</span>
-            <span className="mt-1.5 block text-[15px] text-white/70">See the whole plan with dates for your pace and background.</span>
-            <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-brand underline-offset-4 group-hover:underline">
-              Open the career track <ArrowRight size={14} aria-hidden />
+          <div className="flex items-start justify-between gap-3">
+            <span className="eyebrow !text-ink-muted">Career track</span>
+            <span className="grid size-10 place-items-center rounded-[28%] bg-ink-2 ring-1 ring-inset ring-white/10" aria-hidden>
+              <Route size={20} />
             </span>
+          </div>
+          <span className="-mt-1 text-lg font-bold leading-snug tracking-tight">See the whole plan with dates</span>
+          <span className="mt-2 text-[15px] leading-relaxed text-ink-muted">
+            Set your background and weekly hours to get a start and finish date for every course, from setup to interviews.
+          </span>
+          <span className="mt-auto inline-flex items-center gap-1 pt-6 text-[15px] font-semibold underline-offset-4 group-hover:underline">
+            Open the career track <ChevronRight size={16} aria-hidden />
           </span>
         </Link>
       </li>

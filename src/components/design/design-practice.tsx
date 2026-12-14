@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useId, useState } from "react";
-import { ArrowUp, Check, Dices, Pause, Play, RotateCcw } from "lucide-react";
-import { Button, Card, Pill, SectionTitle, cn } from "@/components/ui";
+import { ArrowUp, Check, Dices, ListOrdered, Pause, Play, RotateCcw, Timer } from "lucide-react";
+import { Button, Card, Eyebrow, Pill, SectionTitle, cn } from "@/components/ui";
 import { designPrompts } from "@/data/content";
 import { TOTAL_MS, fmtClock, stageAt, stages } from "./framework";
 import { useCountdown, type CountdownStatus } from "./use-countdown";
@@ -22,12 +22,14 @@ function scrollToHeading(id: string) {
   el.focus({ preventScroll: true });
 }
 
-const statusMeta: Record<CountdownStatus, { label: string; cls: string; dot: string }> = {
-  idle: { label: "Ready", cls: "bg-surface-2 text-muted", dot: "bg-muted" },
-  running: { label: "Running", cls: "bg-green-500/15 text-green-700 dark:text-green-400", dot: "bg-green-600 dark:bg-green-400 animate-pulse" },
-  paused: { label: "Paused", cls: "bg-amber-500/15 text-amber-700 dark:text-amber-400", dot: "bg-amber-500" },
-  done: { label: "Time's up", cls: "bg-brand text-brand-ink", dot: "bg-brand-ink" },
+const statusMeta: Record<CountdownStatus, { label: string; dot: string }> = {
+  idle: { label: "Ready", dot: "bg-ink-muted" },
+  running: { label: "Running", dot: "bg-ok" },
+  paused: { label: "Paused", dot: "bg-warn" },
+  done: { label: "Time's up", dot: "bg-accent" },
 };
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
 
 /** Mock interview timer with a prompt picker, and the list of practice prompts that feeds it. */
 export function DesignPractice() {
@@ -94,8 +96,9 @@ export function DesignPractice() {
 
   return (
     <>
-      <section id="mock-interview" aria-labelledby="mock-title" className="mt-14">
+      <section id="mock-interview" aria-labelledby="mock-title" className="mt-12">
         <SectionTitle
+          icon={<Timer size={20} aria-hidden className="text-muted" />}
           title={
             <span id="mock-title" tabIndex={-1} className="rounded-md">
               Mock interview timer
@@ -103,18 +106,18 @@ export function DesignPractice() {
           }
           subtitle="Pick a prompt, start the clock and talk through each stage out loud, ideally while drawing."
         />
-        <Card className="overflow-hidden">
-          <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]">
-            <div className="min-w-0 p-5 sm:p-6 lg:p-8">
-              <label htmlFor={selectId} className="text-sm font-semibold">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_19rem]">
+          <div className="min-w-0 space-y-4">
+            <Card className="p-5">
+              <label htmlFor={selectId} className="eyebrow">
                 Prompt
               </label>
-              <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
+              <div className="mt-2 flex flex-col gap-2 sm:flex-row">
                 <select
                   id={selectId}
                   value={String(choice)}
                   onChange={(e) => onSelect(e.target.value)}
-                  className="h-11 w-full min-w-0 cursor-pointer rounded-xl border border-line bg-bg px-3 text-[15px] transition-colors hover:border-fg/40"
+                  className="h-11 w-full min-w-0 cursor-pointer rounded-md border border-line bg-surface px-3 text-[15px] transition-colors hover:border-line-strong"
                 >
                   <option value="random">Random prompt</option>
                   {designPrompts.map((p, i) => (
@@ -129,60 +132,62 @@ export function DesignPractice() {
                   </Button>
                 )}
               </div>
-              <blockquote className="mt-4 rounded-xl border-l-4 border-brand bg-surface-2 px-4 py-3.5 text-lg leading-snug font-semibold text-balance">
+              <blockquote className="mt-4 rounded-md border-l-2 border-line-strong bg-surface-2 px-4 py-3 text-[17px] leading-snug font-semibold text-balance">
                 {designPrompts[promptIndex]}
               </blockquote>
+            </Card>
 
-              <div className="mt-7 flex flex-wrap items-end justify-between gap-3">
-                <div>
-                  <p id={clockLabelId} className="text-sm font-medium text-muted">
-                    Time left
-                  </p>
-                  <div role="timer" aria-labelledby={clockLabelId} className="text-6xl leading-none font-bold tracking-tight tabular-nums sm:text-7xl">
-                    {clock}
-                  </div>
-                </div>
-                <span className={cn("inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-semibold", meta.cls)}>
+            <div className="ink-lines rounded-xl bg-ink p-5 text-ink-fg sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p id={clockLabelId} className="eyebrow !text-ink-muted">
+                  Time left
+                </p>
+                <span className="inline-flex items-center gap-2 rounded-md bg-ink-2 px-2.5 py-1 text-[13px] font-semibold ring-1 ring-ink-fg/10 ring-inset">
                   <span aria-hidden className={cn("size-2 rounded-full", meta.dot)} />
                   {meta.label}
                 </span>
               </div>
+              <div role="timer" aria-labelledby={clockLabelId} className="mt-2 font-mono text-6xl leading-none font-semibold tracking-tight tabular-nums sm:text-7xl">
+                {clock}
+              </div>
 
-              <div className="mt-5 flex h-2 gap-1" aria-hidden>
+              <div className="mt-5 flex h-1.5 gap-[3px]" aria-hidden>
                 {stages.map((s) => {
                   const fill = done || s.i < cur ? 1 : s.i === cur ? stageFill : 0;
+                  const isCur = s.i === cur && !done && status !== "idle";
                   return (
-                    <div key={s.name} style={{ flexGrow: s.minutes, flexBasis: 0 }} className="overflow-hidden rounded-full bg-surface-2">
-                      <div className="h-full bg-fg" style={{ width: `${fill * 100}%` }} />
+                    <div key={s.name} style={{ flexGrow: s.minutes, flexBasis: 0 }} className="overflow-hidden rounded-full bg-ink-fg/15">
+                      <div className={cn("h-full", isCur ? "bg-accent" : "bg-ink-fg/60")} style={{ width: `${fill * 100}%` }} />
                     </div>
                   );
                 })}
               </div>
 
-              <div className="mt-5 rounded-xl border border-line p-4">
+              <div className="mt-5 border-t border-ink-fg/15 pt-4">
                 {done ? (
                   <>
-                    <div className="text-lg font-bold">Time&apos;s up</div>
-                    <p className="mt-1 text-sm leading-relaxed text-muted">Summarise your design in one minute: the architecture, the main trade-off and what you would improve first.</p>
+                    <p className="text-lg font-bold">Time&apos;s up</p>
+                    <p className="mt-1 text-sm leading-relaxed text-ink-muted">Summarise your design in one minute: the architecture, the main trade-off and what you would improve first.</p>
                   </>
                 ) : (
                   <>
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm text-muted">
-                      <span>
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                      <span className="eyebrow !text-ink-muted">
                         {status === "idle" ? "First up" : "Now"} · stage {cur + 1} of {stages.length}
                       </span>
-                      <span className="font-semibold text-fg tabular-nums">{fmtClock(stageLeft)} left in this stage</span>
+                      <span className="font-mono text-sm font-semibold tabular-nums">{fmtClock(stageLeft)} left in stage</span>
                     </div>
-                    <div className="mt-1 text-lg leading-snug font-bold">{stage.name}</div>
-                    <p className="mt-1 text-sm leading-relaxed text-muted">{stage.hint}</p>
-                    {nextStage && <p className="mt-3 border-t border-line pt-3 text-sm text-muted">Up next: {nextStage.name}</p>}
+                    <p className="mt-1 text-lg leading-snug font-bold">{stage.name}</p>
+                    <p className="mt-0.5 text-sm leading-relaxed text-ink-muted">{stage.hint}</p>
+                    {nextStage && <p className="mt-2 text-sm text-ink-muted">Up next: {nextStage.name}</p>}
                   </>
                 )}
               </div>
 
-              <div className="mt-6 flex flex-wrap gap-2">
+              <div className="mt-5 flex flex-wrap gap-2">
+                {/* One button that swaps between start and pause, so keyboard focus stays put. */}
                 {status === "running" ? (
-                  <Button variant="dark" onClick={timer.pause} className="min-w-32">
+                  <Button variant="inverse" onClick={timer.pause} className="min-w-32">
                     <Pause size={16} aria-hidden /> Pause
                   </Button>
                 ) : done ? (
@@ -194,7 +199,7 @@ export function DesignPractice() {
                     <Play size={16} aria-hidden /> {status === "paused" ? "Resume" : "Start"}
                   </Button>
                 )}
-                <Button variant="secondary" onClick={timer.reset} disabled={status === "idle"}>
+                <Button variant="inverse" onClick={timer.reset} disabled={status === "idle"}>
                   <RotateCcw size={16} aria-hidden /> Reset
                 </Button>
               </div>
@@ -202,64 +207,81 @@ export function DesignPractice() {
                 {announce}
               </p>
             </div>
-
-            <div className="border-t border-line bg-surface-2/40 p-5 sm:p-6 lg:border-t-0 lg:border-l">
-              <h3 className="text-sm font-semibold text-muted">Stages</h3>
-              <ol className="mt-3 space-y-1">
-                {stages.map((s) => {
-                  const state = done || s.i < cur ? "done" : s.i === cur && status !== "idle" ? "current" : "todo";
-                  return (
-                    <li key={s.name} aria-current={state === "current" ? "step" : undefined} className={cn("rounded-xl px-3 py-2.5 transition-colors", state === "current" && "bg-brand text-brand-ink")}>
-                      <div className="flex items-center gap-3">
-                        <span
-                          className={cn(
-                            "grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold tabular-nums",
-                            state === "done" ? "bg-ok text-white" : state === "current" ? "bg-brand-ink text-brand" : "border border-line bg-surface text-muted",
-                          )}
-                        >
-                          {state === "done" ? <Check size={14} strokeWidth={3} aria-hidden /> : s.i + 1}
-                        </span>
-                        <span className={cn("min-w-0 flex-1 text-sm leading-snug font-medium", state === "done" && "text-muted")}>
-                          {s.name}
-                          <span className="sr-only">{state === "done" ? ", done" : state === "current" ? ", in progress" : ""}</span>
-                        </span>
-                        <span className={cn("shrink-0 text-xs font-semibold tabular-nums", state !== "current" && "text-muted")}>{state === "current" ? fmtClock(stageLeft) : `${s.minutes} min`}</span>
-                      </div>
-                      {state === "current" && (
-                        <div className="mt-2 ml-9 h-1 overflow-hidden rounded-full bg-brand-ink/15" aria-hidden>
-                          <div className="h-full rounded-full bg-brand-ink" style={{ width: `${stageFill * 100}%` }} />
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
           </div>
-        </Card>
+
+          <Card className="p-4 lg:sticky lg:top-24">
+            <Eyebrow className="px-2 pt-1">Stages</Eyebrow>
+            <ol className="mt-2 space-y-0.5">
+              {stages.map((s) => {
+                const state = done || s.i < cur ? "done" : s.i === cur && status !== "idle" ? "current" : "todo";
+                return (
+                  <li key={s.name} aria-current={state === "current" ? "step" : undefined} className={cn("rounded-md px-2 py-2", state === "current" && "bg-surface-2")}>
+                    <div className="flex items-center gap-3">
+                      <span
+                        className={cn(
+                          "grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold tabular-nums",
+                          state === "done" ? "bg-ok text-surface" : state === "current" ? "bg-accent text-accent-ink" : "border border-line-strong text-muted",
+                        )}
+                      >
+                        {state === "done" ? <Check size={14} strokeWidth={3} aria-hidden /> : s.i + 1}
+                      </span>
+                      <span className={cn("min-w-0 flex-1 text-sm leading-snug", state === "current" ? "font-bold" : "font-medium", state === "done" && "text-muted")}>
+                        {s.name}
+                        <span className="sr-only">{state === "done" ? ", done" : state === "current" ? ", in progress" : ""}</span>
+                      </span>
+                      <span className={cn("shrink-0 font-mono text-xs font-semibold tabular-nums", state !== "current" && "text-muted")}>
+                        {state === "current" ? fmtClock(stageLeft) : `${s.minutes}m`}
+                      </span>
+                    </div>
+                    {state === "current" && (
+                      <div className="mt-2 ml-9 h-1 overflow-hidden rounded-full bg-surface-3" aria-hidden>
+                        <div className="h-full rounded-full bg-accent" style={{ width: `${stageFill * 100}%` }} />
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ol>
+          </Card>
+        </div>
       </section>
 
-      <section id="prompts" aria-labelledby="prompts-title" className="mt-14">
-        <SectionTitle title={<span id="prompts-title">Practice prompts</span>} subtitle="GenAI system design prompts to practice on. Load one into the timer and talk it through." />
-        <ol className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          {designPrompts.map((p, i) => {
-            const loaded = i === promptIndex;
-            return (
-              <li key={p} className={cn("flex flex-col rounded-2xl border bg-surface p-5 transition-colors", loaded ? "border-fg" : "border-line hover:border-fg/30")}>
-                <div className="flex items-start gap-3">
-                  <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-surface-2 text-xs font-bold tabular-nums">{i + 1}</span>
-                  <p className="min-w-0 flex-1 leading-snug font-medium">{p}</p>
-                </div>
-                <div className="mt-4 flex flex-1 flex-wrap items-end justify-between gap-2">
-                  {loaded ? <Pill tone="brand">In the timer</Pill> : <span />}
-                  <Button variant={loaded ? "secondary" : "dark"} onClick={() => practice(i)} aria-label={`Practice this: ${p}`}>
-                    <ArrowUp size={16} aria-hidden /> Practice this
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+      <section id="prompts" aria-labelledby="prompts-title" className="mt-12">
+        <SectionTitle
+          icon={<ListOrdered size={20} aria-hidden className="text-muted" />}
+          title={<span id="prompts-title">Practice prompts</span>}
+          subtitle={`${designPrompts.length} GenAI system design prompts. Load one into the timer and talk it through.`}
+        />
+        <Card className="overflow-hidden">
+          <div className="hidden grid-cols-[2.5rem_minmax(0,1fr)_auto] gap-3 border-b border-line bg-surface-2 px-5 py-2 sm:grid" aria-hidden>
+            <span className="eyebrow">#</span>
+            <span className="eyebrow">Prompt</span>
+            <span className="eyebrow w-[9.5rem]" />
+          </div>
+          <ol className="divide-y divide-line">
+            {designPrompts.map((p, i) => {
+              const loaded = i === promptIndex;
+              return (
+                <li key={p} className="grid grid-cols-[2rem_minmax(0,1fr)] items-center gap-x-3 gap-y-2 px-4 py-3 sm:grid-cols-[2.5rem_minmax(0,1fr)_auto] sm:px-5">
+                  <span className="font-mono text-[13px] text-muted tabular-nums">{pad2(i + 1)}</span>
+                  <p className="min-w-0 text-[15px] leading-snug font-medium">
+                    {p}
+                    {loaded && (
+                      <Pill tone="dark" className="ml-2 align-middle">
+                        In the timer
+                      </Pill>
+                    )}
+                  </p>
+                  <div className="col-start-2 sm:col-start-auto">
+                    <Button variant="secondary" size="sm" className="h-10 w-[9.5rem]" onClick={() => practice(i)} aria-label={`Practice this: ${p}`}>
+                      <ArrowUp size={16} aria-hidden /> Practice this
+                    </Button>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </Card>
       </section>
     </>
   );

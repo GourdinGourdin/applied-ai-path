@@ -1,28 +1,35 @@
 "use client";
-import { ArrowRight, Award, Printer } from "lucide-react";
+import { ArrowRight, Printer } from "lucide-react";
 import { brand } from "@/data/content";
 import type { Course } from "@/data/types";
+import { LogoMark } from "@/components/app-shell";
 import { Button } from "@/components/ui";
 import { fmtDate } from "@/lib/curriculum";
-import { fmtNum, tint } from "./helpers";
+import { fmtNum } from "./helpers";
 
 const CERT_ID = "course-certificate";
 
-// When printing, show only the certificate (and the boxes that contain it), in light colours.
+// When printing, show only the certificate (and the boxes that contain it), always in the
+// paper palette so a dark-theme learner still gets a light page. rgb() values mirror the paper tokens.
 const printCss = `@media print {
   @page { margin: 16mm; }
-  html, body { background: #fff !important; }
+  html, body { background: white !important; }
   body *:not(:has(#${CERT_ID})):not(#${CERT_ID}):not(#${CERT_ID} *) { display: none !important; }
+  body *:has(#${CERT_ID}) { position: static !important; padding: 0 !important; margin: 0 !important; display: block !important; max-width: none !important; }
   #${CERT_ID} {
-    margin: 0 !important;
-    --bg: #ffffff; --surface: #ffffff; --surface-2: #f0f1f4; --line: #e2e4e9; --fg: #111318; --muted: #5b616e;
+    margin: 0 auto !important; width: 100% !important; max-width: 640px !important; box-shadow: none !important;
+    --surface: rgb(255 251 243); --surface-2: rgb(239 231 215); --line: rgb(225 215 196); --line-strong: rgb(201 188 164);
+    --fg: rgb(20 35 58); --muted: rgb(93 100 114); --accent: rgb(255 107 53); --accent-ink: rgb(20 35 58);
     color: var(--fg);
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
     break-inside: avoid;
   }
 }`;
 
-/** Shown once the self-test is fully ticked. A personal record, not an accredited certificate. */
+/**
+ * Shown once the self-test is fully ticked: a formal, printable record.
+ * A personal record, not an accredited certificate.
+ */
 export function CompletionCard({ course, completedAt, xpEarned, next }: { course: Course; completedAt: number; xpEarned: number; next?: Course }) {
   const print = () => {
     try {
@@ -32,60 +39,46 @@ export function CompletionCard({ course, completedAt, xpEarned, next }: { course
     }
   };
   return (
-    <section
-      id={CERT_ID}
-      aria-labelledby={`${CERT_ID}-title`}
-      className="relative overflow-hidden rounded-2xl border-2 p-6 sm:p-8"
-      style={{ borderColor: course.color, background: tint(course, 8) }}
-    >
+    <section id={CERT_ID} aria-labelledby={`${CERT_ID}-title`} className="rounded-lg border-2 border-fg bg-surface p-1.5 text-fg shadow-card">
       <style>{printCss}</style>
-      <div className="pointer-events-none absolute -top-16 -right-16 size-56 rounded-full opacity-25" style={{ background: course.color }} aria-hidden />
-      <div className="relative">
-        <div className="flex items-center justify-between gap-4">
-          <span className="text-sm font-bold tracking-tight">{brand.name}</span>
-          <span className="grid size-12 place-items-center rounded-full text-white" style={{ background: course.color }} aria-hidden>
-            <Award size={24} />
-          </span>
+      <div className="rounded-md border border-line-strong px-5 py-6 text-center">
+        <div className="flex items-center justify-center gap-2 text-[15px] font-extrabold tracking-tight">
+          <LogoMark size={24} />
+          {brand.name}
         </div>
-        <p className="mt-6 text-sm font-semibold text-muted">Course completed</p>
-        <h2 id={`${CERT_ID}-title`} className="mt-1 text-2xl leading-tight font-bold tracking-tight sm:text-3xl">
+        <p className="eyebrow mt-5">Certificate of completion</p>
+        <p className="mt-3 text-sm text-muted">This records that the course</p>
+        <h2 id={`${CERT_ID}-title`} className="mt-1 text-xl leading-snug font-bold tracking-tight text-balance">
           {course.t}
         </h2>
-        <p className="mt-2 max-w-xl text-[15px] text-muted">You ticked every line of this course&apos;s self-test. That is the bar for moving on: well done.</p>
+        <p className="mt-1 text-sm text-muted">was completed, with every line of its self-test ticked.</p>
 
-        <dl className="mt-6 grid grid-cols-2 gap-4 sm:max-w-md">
-          <div>
-            <dt className="text-[13px] text-muted">Completed on</dt>
-            <dd className="mt-0.5 font-bold">{fmtDate(new Date(completedAt))}</dd>
+        <dl className="mt-5 grid grid-cols-2 divide-x divide-line border-y border-line py-3">
+          <div className="px-2">
+            <dt className="text-xs font-semibold text-muted">Completed on</dt>
+            <dd className="mt-0.5 text-sm font-bold">{fmtDate(new Date(completedAt))}</dd>
           </div>
-          <div>
-            <dt className="text-[13px] text-muted">XP earned</dt>
-            <dd className="mt-0.5 font-bold tabular-nums">{fmtNum(xpEarned)} XP</dd>
+          <div className="px-2">
+            <dt className="text-xs font-semibold text-muted">XP earned</dt>
+            <dd className="mt-0.5 text-sm font-bold tabular-nums">{fmtNum(xpEarned)} XP</dd>
           </div>
         </dl>
 
-        <div className="mt-6">
-          <p className="text-[13px] text-muted">Skills practised</p>
-          <ul className="mt-2 flex flex-wrap gap-1.5">
-            {course.skills.map((sk) => (
-              <li key={sk} className="rounded-full border border-line bg-surface px-3 py-1 text-[13px] font-medium">
-                {sk}
-              </li>
-            ))}
-          </ul>
-        </div>
+        <p className="mt-4 text-[13px] leading-relaxed text-muted">
+          <span className="font-semibold text-fg">Skills practised:</span> {course.skills.join(", ")}
+        </p>
 
-        <div className="mt-7 flex flex-wrap gap-2 print:hidden">
-          <Button onClick={print} variant="dark">
+        <div className="mt-5 flex flex-col gap-2 print:hidden">
+          <Button onClick={print} variant="dark" size="sm" className="h-10 w-full">
             <Printer size={16} aria-hidden /> Print or save as PDF
           </Button>
           {next && (
-            <Button href={`/courses/${next.slug}`} variant="secondary">
+            <Button href={`/courses/${next.slug}`} variant="ghost" size="sm" className="h-10 w-full">
               Next: {next.s} <ArrowRight size={16} aria-hidden />
             </Button>
           )}
         </div>
-        <p className="mt-5 text-xs text-muted">A personal, self-assessed record of your progress on {brand.name}. It is not an accredited certificate.</p>
+        <p className="mt-4 text-xs leading-relaxed text-muted">A personal, self-assessed record of progress on {brand.name}. Not an accredited certificate.</p>
       </div>
     </section>
   );

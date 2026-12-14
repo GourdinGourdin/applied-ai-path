@@ -1,35 +1,21 @@
 "use client";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import {
-  ArrowLeft,
-  ArrowRight,
-  BookOpen,
-  CalendarRange,
-  ChevronRight,
-  Clock,
-  Hammer,
-  Hourglass,
-  Lightbulb,
-  ListChecks,
-  MessageSquare,
-  Play,
-  RotateCcw,
-  Settings2,
-  Zap,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, Clock, Hammer, Layers, ListChecks, MessageSquare, Play, RotateCcw, Timer, Zap } from "lucide-react";
 import { courseBySlug, courseNumber, courses } from "@/data/courses";
-import type { Background, Course } from "@/data/types";
-import { CourseIcon, iconMap } from "@/components/course-icon";
-import { Button, Card, LevelBadge, Page, ProgressRing, cn } from "@/components/ui";
-import { courseHours, courseProgress, fmtDate, fmtH, hv, timeline } from "@/lib/curriculum";
+import type { Background, Course, Track } from "@/data/types";
+import { CourseIcon } from "@/components/course-icon";
+import { Button, Card, LevelBadge, Page, ProgressRing, TextLink, cn } from "@/components/ui";
+import { courseHours, courseProgress, courseProject, fmtDate, fmtH, hv, timeline } from "@/lib/curriculum";
 import { useProgress, type ProgressState } from "@/lib/progress";
 import { CompletionCard } from "./certificate";
-import { bgLabel, fmtNum, fmtWeeks, scrollToEl, tint, useHydrated } from "./helpers";
+import { bgLabel, fmtNum, fmtWeeks, scrollToEl, useHydrated } from "./helpers";
 import { Syllabus, chapterButtonId, chapterDomId, chapterStats } from "./syllabus";
 
 type Hours = ReturnType<typeof courseHours>;
 type Progress = ReturnType<typeof courseProgress>;
+
+const pad = (n: number) => String(n).padStart(2, "0");
 
 /** The whole /courses/[slug] page body. Reads progress, so it is a client component. */
 export function CourseView({ slug }: { slug: string }) {
@@ -42,9 +28,10 @@ function CourseBody({ course }: { course: Course }) {
   const s = useProgress();
   const hydrated = useHydrated();
   const bg = s.prefs.bg;
-  const h = courseHours(course, bg);
+  const track = s.prefs.track;
+  const h = courseHours(course, bg, track);
   const p = courseProgress(course, s);
-  const stats = chapterStats(course, bg, s.done);
+  const stats = chapterStats(course, bg, s.done, track);
   const firstIncomplete = stats.find((c) => !c.complete)?.key ?? null;
 
   const n = courseNumber(course);
@@ -77,25 +64,36 @@ function CourseBody({ course }: { course: Course }) {
   };
 
   const completedAt = p.finished ? Math.max(0, ...course.exit.map((_, i) => s.done[`${course.id}-e${i}`] || 0)) : 0;
+  const build = h.ex + h.pr;
 
   return (
     <Page>
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-8">
-        <CourseHeader course={course} n={n} h={h} p={p} bg={bg} className="xl:col-start-1 xl:row-start-1" />
-        <ProgressPanel course={course} h={h} p={p} s={s} hydrated={hydrated} onStart={start} className="xl:col-start-2 xl:row-start-1" />
+      <CourseBanner course={course} n={n} h={h} p={p} s={s} chapterCount={stats.length} hydrated={hydrated} onStart={start} />
 
-        <div className="min-w-0 space-y-6 xl:col-start-1 xl:row-start-2">
-          {p.finished && completedAt > 0 && <CompletionCard course={course} completedAt={completedAt} xpEarned={p.xpEarned} next={next} />}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-8">
+        <div className="min-w-0 space-y-8">
           <WhyItMatters course={course} />
-          <Syllabus course={course} bg={bg} stats={stats} isOpen={isOpen} onToggle={toggle} onSetAll={setAll} />
-          <HoursBreakdown course={course} h={h} bg={bg} />
+          <Syllabus
+            course={course}
+            bg={bg}
+            stats={stats}
+            isOpen={isOpen}
+            onToggle={toggle}
+            onSetAll={setAll}
+            footer={
+              <p className="mt-4 text-sm text-muted">
+                <span className="font-semibold text-fg">Hours for {bgLabel[bg].toLowerCase()}:</span> {fmtH(h.learn)} h learning + {fmtH(build)} h building + 15% buffer ={" "}
+                <span className="font-semibold text-fg">{h.total} h</span>, rounded to the nearest 5. Optional resources are not counted.
+              </p>
+            }
+          />
         </div>
 
-        <aside aria-label="About this course" className="min-w-0 xl:col-start-2 xl:row-start-2">
-          <div className="grid gap-4 xl:sticky xl:top-24">
-            <BuildCard course={course} bg={bg} onOpen={openAndScroll} />
-            <TrackLinks prev={prev} next={next} bg={bg} className="hidden xl:block" />
-          </div>
+        <aside aria-label="About this course" className="min-w-0 space-y-5">
+          {p.finished && completedAt > 0 && <CompletionCard course={course} completedAt={completedAt} xpEarned={p.xpEarned} next={next} />}
+          <BuildCard course={course} bg={bg} track={track} onOpen={openAndScroll} />
+          <HoursCard course={course} h={h} bg={bg} />
+          <TrackPanel prev={prev} next={next} s={s} />
         </aside>
       </div>
 
@@ -104,284 +102,230 @@ function CourseBody({ course }: { course: Course }) {
   );
 }
 
-function CourseHeader({ course, n, h, p, bg, className }: { course: Course; n: number; h: Hours; p: Progress; bg: Background; className?: string }) {
-  const Icon = iconMap[course.icon];
-  return (
-    <section aria-labelledby="course-title" className={cn("relative overflow-hidden rounded-2xl border border-line p-5 sm:p-8", className)} style={{ background: tint(course, 13) }}>
-      <Icon size={220} strokeWidth={1.25} className="pointer-events-none absolute -right-10 -bottom-12 opacity-[0.07]" aria-hidden />
-      <div className="relative">
-        <nav aria-label="Breadcrumb">
-          <ol className="flex min-w-0 items-center gap-1.5 text-sm">
-            <li className="shrink-0">
-              <Link href="/courses" className="-my-3 inline-block py-3 font-medium text-muted underline-offset-4 hover:text-fg hover:underline">
-                Courses
-              </Link>
-            </li>
-            <li aria-hidden className="shrink-0 text-muted">
-              <ChevronRight size={14} />
-            </li>
-            <li aria-current="page" className="min-w-0 truncate font-medium">
-              {course.t}
-            </li>
-          </ol>
-        </nav>
+/* ----------------------------------------------------------------------------------------------
+ * Ink header banner
+ * -------------------------------------------------------------------------------------------- */
 
-        <div className="mt-6 flex items-center gap-3">
-          <CourseIcon course={course} size={52} className="rounded-2xl shadow-sm" />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold">
-              Course {n} <span className="font-normal text-muted">· {courses.length}-course track</span>
+function MetaItem({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <li className="inline-flex items-center gap-1.5">
+      <span className="text-ink-muted" aria-hidden>
+        {icon}
+      </span>
+      {children}
+    </li>
+  );
+}
+
+function CourseBanner({
+  course,
+  n,
+  h,
+  p,
+  s,
+  chapterCount,
+  hydrated,
+  onStart,
+}: {
+  course: Course;
+  n: number;
+  h: Hours;
+  p: Progress;
+  s: ProgressState;
+  chapterCount: number;
+  hydrated: boolean;
+  onStart: () => void;
+}) {
+  const cta = p.finished ? "Review course" : p.started ? "Continue course" : "Start course";
+  const CtaIcon = p.finished ? RotateCcw : p.started ? ArrowRight : Play;
+  return (
+    <section aria-labelledby="course-title" className="ink-lines mb-8 rounded-xl bg-ink px-5 py-6 text-ink-fg sm:px-8 sm:py-8">
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_300px] xl:items-start xl:gap-8">
+        <div className="min-w-0">
+          <nav aria-label="Breadcrumb">
+            <ol className="flex min-w-0 items-center gap-1.5 text-sm text-ink-muted">
+              <li className="shrink-0">
+                <Link href="/courses" className="-my-3 inline-block py-3 font-medium underline-offset-4 hover:text-ink-fg hover:underline">
+                  Courses
+                </Link>
+              </li>
+              <li aria-hidden className="shrink-0">
+                <ChevronRight size={14} />
+              </li>
+              <li aria-current="page" className="min-w-0 truncate font-medium">
+                {course.t}
+              </li>
+            </ol>
+          </nav>
+
+          <div className="mt-5 flex items-center gap-3">
+            <CourseIcon course={course} size={40} />
+            <p className="eyebrow !text-ink-muted">
+              Course {pad(n)} · {courses.length}-course track
             </p>
-            <LevelBadge level={course.level} className="mt-1" />
+          </div>
+
+          <h1 id="course-title" className="mt-4 text-3xl leading-tight font-bold tracking-tight text-balance wrap-break-word sm:text-4xl">
+            {course.t}
+          </h1>
+          <p className="mt-3 max-w-2xl text-base leading-relaxed text-ink-fg/85 sm:text-lg">{course.summary}</p>
+
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <LevelBadge level={course.level} onInk />
+            <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-fg" aria-label="Course facts">
+              <MetaItem icon={<Clock size={16} />}>
+                <span>
+                  <span className="font-semibold">{h.total} h</span> <span className="text-ink-muted">for {bgLabel[s.prefs.bg].toLowerCase()}</span>
+                </span>
+              </MetaItem>
+              <MetaItem icon={<Zap size={16} />}>
+                <span className="font-semibold tabular-nums">{fmtNum(p.xpTotal)} XP</span>
+              </MetaItem>
+              <MetaItem icon={<Layers size={16} />}>
+                <span>
+                  <span className="font-semibold tabular-nums">{chapterCount}</span> <span className="text-ink-muted">chapters</span>
+                </span>
+              </MetaItem>
+              <MetaItem icon={<ListChecks size={16} />}>
+                <span>
+                  <span className="font-semibold tabular-nums">{p.total}</span> <span className="text-ink-muted">items</span>
+                </span>
+              </MetaItem>
+            </ul>
+          </div>
+
+          <ul aria-label="Skills" className="mt-5 flex flex-wrap gap-1.5">
+            {course.skills.map((sk) => (
+              <li key={sk} className="rounded-md bg-ink-2 px-2 py-0.5 text-[13px] font-semibold text-ink-fg">
+                {sk}
+              </li>
+            ))}
+          </ul>
+
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Button onClick={onStart}>
+              <CtaIcon size={18} aria-hidden /> {cta}
+            </Button>
+            <Button href="#syllabus" variant="inverse">
+              <ListChecks size={18} aria-hidden /> Course plan
+            </Button>
           </div>
         </div>
 
-        <h1 id="course-title" className="mt-5 text-3xl leading-tight font-bold tracking-tight text-balance wrap-break-word sm:text-4xl">
-          {course.t}
-        </h1>
-        <p className="mt-3 max-w-2xl text-base text-muted sm:text-lg">{course.summary}</p>
-
-        <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm">
-          <li className="inline-flex items-center gap-1.5">
-            <Clock size={16} className="text-muted" aria-hidden />
-            <span className="font-semibold">{h.total} h</span>
-            <span className="text-muted">for {bgLabel[bg].toLowerCase()}</span>
-          </li>
-          <li className="inline-flex items-center gap-1.5">
-            <Zap size={16} className="text-muted" aria-hidden />
-            <span className="font-semibold tabular-nums">{fmtNum(p.xpTotal)} XP</span>
-          </li>
-          <li className="inline-flex items-center gap-1.5">
-            <ListChecks size={16} className="text-muted" aria-hidden />
-            <span className="font-semibold tabular-nums">{p.total}</span>
-            <span className="text-muted">items</span>
-          </li>
-          {course.proj && (
-            <li className="inline-flex items-center gap-1.5">
-              <Hammer size={16} className="text-muted" aria-hidden />
-              <span className="text-muted">Portfolio project</span>
-            </li>
-          )}
-        </ul>
-
-        <ul aria-label="Skills" className="mt-5 flex flex-wrap gap-1.5">
-          {course.skills.map((sk) => (
-            <li key={sk} className="rounded-full border border-line bg-surface/80 px-3 py-1 text-[13px] font-medium">
-              {sk}
-            </li>
-          ))}
-        </ul>
+        <ProgressCard course={course} h={h} p={p} s={s} hydrated={hydrated} />
       </div>
     </section>
   );
 }
 
-function ProgressPanel({
-  course,
-  h,
-  p,
-  s,
-  hydrated,
-  onStart,
-  className,
-}: {
-  course: Course;
-  h: Hours;
-  p: Progress;
-  s: ProgressState;
-  hydrated: boolean;
-  onStart: () => void;
-  className?: string;
-}) {
+function ProgressCard({ course, h, p, s, hydrated }: { course: Course; h: Hours; p: Progress; s: ProgressState; hydrated: boolean }) {
   const pct = Math.round(p.pct * 100);
   const status = p.finished ? "Completed" : p.started ? "In progress" : "Not started";
-  const sub = p.finished ? "Self-test passed" : p.started ? `${p.total - p.done} items to go` : "Tick items as you work through them";
-  const cta = p.finished ? "Review" : p.started ? "Continue" : "Start course";
-  const CtaIcon = p.finished ? RotateCcw : p.started ? ArrowRight : Play;
+  const sub = p.finished ? "Self-test passed" : p.started ? `${p.total - p.done} items to go` : "Tick items as you work";
   const postponed = s.prefs.fast && course.id === "p8";
   // Dates read the clock, so they only render in the browser.
   const row = hydrated && !postponed ? timeline(s.prefs).rows.find((r) => r.course.id === course.id) : undefined;
 
   return (
-    <Card className={cn("@container flex flex-col p-5 sm:p-6", className)}>
-      <h2 className="sr-only">Your progress</h2>
-      <div className="flex flex-col gap-5 @2xl:flex-row @2xl:items-center @2xl:gap-8">
-        <div className="flex items-center gap-4 @2xl:flex-1">
-          <ProgressRing value={p.pct} size={88} stroke={8} color={course.color}>
-            <span className="text-lg font-bold tabular-nums">{pct}%</span>
-          </ProgressRing>
-          <div className="min-w-0">
-            <p className="text-xl font-bold tracking-tight">{status}</p>
-            <p className="mt-0.5 text-sm text-muted">{sub}</p>
-          </div>
+    <div className="@container rounded-lg border border-line bg-surface p-5 text-fg shadow-card">
+      <h2 className="eyebrow">Your progress</h2>
+      <div className="mt-3 flex items-center gap-4">
+        <ProgressRing value={p.pct} size={64} stroke={6} color={p.finished ? "var(--ok)" : undefined}>
+          <span className="text-sm font-bold tabular-nums">{pct}%</span>
+        </ProgressRing>
+        <div className="min-w-0">
+          <p className="text-lg leading-tight font-bold tracking-tight">{status}</p>
+          <p className="mt-0.5 text-sm text-muted">{sub}</p>
         </div>
-        <dl className="grid grid-cols-2 gap-3 @2xl:flex-1">
-          <div className="rounded-xl bg-surface-2 px-3.5 py-3">
-            <dt className="flex items-center gap-1.5 text-[13px] text-muted">
-              <Zap size={14} aria-hidden /> XP earned
-            </dt>
-            <dd className="mt-0.5 font-bold tabular-nums">
-              {fmtNum(p.xpEarned)} <span className="font-normal text-muted">/ {fmtNum(p.xpTotal)}</span>
-            </dd>
-          </div>
-          <div className="rounded-xl bg-surface-2 px-3.5 py-3">
-            <dt className="flex items-center gap-1.5 text-[13px] text-muted">
-              <ListChecks size={14} aria-hidden /> Items done
-            </dt>
-            <dd className="mt-0.5 font-bold tabular-nums">
-              {p.done} <span className="font-normal text-muted">/ {p.total}</span>
-            </dd>
-          </div>
-        </dl>
-        <Button size="lg" onClick={onStart} className="w-full @2xl:w-auto">
-          <CtaIcon size={18} aria-hidden /> {cta}
-        </Button>
       </div>
-
-      <div className="mt-5 grid gap-4 border-t border-line pt-5 @lg:grid-cols-3">
-        <PlanRow icon={<Hourglass size={16} />} title={fmtWeeks(h.total, s.prefs.hpw)} sub={`${h.total} h at ${s.prefs.hpw} h a week`} />
-        {postponed ? (
-          <PlanRow icon={<CalendarRange size={16} />} title="Postponed by fast track" sub="Your plan moves fine-tuning to after you're hired." />
-        ) : (
-          <PlanRow
-            icon={<CalendarRange size={16} />}
-            title={
-              row ? (
-                `${fmtDate(row.start)} – ${fmtDate(row.end)}`
-              ) : (
-                <>
-                  <span className="inline-block h-4 w-40 animate-pulse rounded bg-surface-2 align-middle" aria-hidden />
-                  <span className="sr-only">Loading dates</span>
-                </>
-              )
-            }
-            sub="Planned dates in your track"
-          />
-        )}
-        <PlanRow
-          icon={<Settings2 size={16} />}
-          title={bgLabel[s.prefs.bg]}
-          sub={
-            <Link href="/track" className="-my-3 inline-block py-3 font-semibold text-fg underline underline-offset-4 hover:no-underline">
-              Change pace or background
-            </Link>
-          }
-        />
-      </div>
-    </Card>
-  );
-}
-
-function PlanRow({ icon, title, sub }: { icon: ReactNode; title: ReactNode; sub: ReactNode }) {
-  return (
-    <div className="flex min-w-0 items-start gap-3">
-      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-surface-2 text-muted" aria-hidden>
-        {icon}
-      </span>
-      <div className="min-w-0 text-sm">
-        <p className="font-semibold">{title}</p>
-        <div className="mt-0.5 text-[13px] text-muted">{sub}</div>
-      </div>
+      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 @xl:grid-cols-4">
+        <Fact label="XP earned">
+          {fmtNum(p.xpEarned)} <span className="font-normal text-muted">/ {fmtNum(p.xpTotal)}</span>
+        </Fact>
+        <Fact label="Items done">
+          {p.done} <span className="font-normal text-muted">/ {p.total}</span>
+        </Fact>
+        <Fact label="At your pace" className="col-span-2 @xl:col-span-1">
+          {fmtWeeks(h.total, s.prefs.hpw)} <span className="font-normal text-muted">at {s.prefs.hpw} h a week</span>
+        </Fact>
+        <Fact label="Planned dates" className="col-span-2 @xl:col-span-1">
+          {postponed ? (
+            <span className="font-normal">Postponed by fast track</span>
+          ) : row ? (
+            `${fmtDate(row.start)} – ${fmtDate(row.end)}`
+          ) : (
+            <>
+              <span className="inline-block h-4 w-40 max-w-full animate-pulse rounded-md bg-surface-2 align-middle" aria-hidden />
+              <span className="sr-only">Loading dates</span>
+            </>
+          )}
+        </Fact>
+      </dl>
     </div>
   );
 }
 
+function Fact({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("min-w-0", className)}>
+      <dt className="text-xs font-semibold text-muted">{label}</dt>
+      <dd className="mt-0.5 text-sm font-bold tabular-nums">{children}</dd>
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------------------------------------
+ * Main column
+ * -------------------------------------------------------------------------------------------- */
+
 function WhyItMatters({ course }: { course: Course }) {
   return (
-    <section aria-labelledby="why-title" className="rounded-2xl border border-l-4 border-line bg-surface p-5 sm:p-6" style={{ borderLeftColor: course.color }}>
-      <div className="flex items-start gap-4">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl" style={{ background: tint(course, 20) }} aria-hidden>
-          <Lightbulb size={20} />
-        </span>
-        <div className="min-w-0">
-          <h2 id="why-title" className="text-lg font-bold tracking-tight">
-            Why it matters
-          </h2>
-          <p className="mt-1 text-[15px] leading-relaxed">{course.why}</p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Term({ swatch, label, value, sub, strong }: { swatch?: string; label: string; value: string; sub: string; strong?: boolean }) {
-  return (
-    <span className={cn("inline-flex min-w-0 flex-col rounded-xl px-3.5 py-2.5", strong ? "bg-fg text-bg" : "bg-surface-2")}>
-      <span className={cn("flex items-center gap-1.5 text-xs font-medium", strong ? "opacity-75" : "text-muted")}>
-        {swatch && <span className="size-2.5 rounded-sm" style={{ background: swatch }} />}
-        {label}
-      </span>
-      <span className="text-lg leading-tight font-bold tabular-nums">{value}</span>
-      <span className={cn("text-xs", strong ? "opacity-75" : "text-muted")}>{sub}</span>
-    </span>
-  );
-}
-
-function HoursBreakdown({ course, h, bg }: { course: Course; h: Hours; bg: Background }) {
-  const build = h.ex + h.pr;
-  const buffer = Math.max(0, h.total - h.learn - build);
-  const sum = h.learn + build + buffer || 1;
-  const buildWhat = course.proj ? "exercises, project" : "exercises";
-  const bufferFill = "repeating-linear-gradient(135deg, var(--line) 0 4px, transparent 4px 8px)";
-  return (
-    <section aria-labelledby="hours-title" className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
-      <h2 id="hours-title" className="text-lg font-bold tracking-tight">
-        How the hours add up
+    <section aria-labelledby="why-title" className="relative overflow-hidden rounded-lg border border-line bg-surface py-5 pr-5 pl-6 shadow-card sm:py-6 sm:pr-6 sm:pl-7">
+      <span className="absolute inset-y-0 left-0 w-[3px] bg-accent" aria-hidden />
+      <h2 id="why-title" className="eyebrow">
+        Why it matters
       </h2>
-      <p className="mt-1 text-sm text-muted">
-        Estimated for your background: <span className="font-semibold text-fg">{bgLabel[bg].toLowerCase()}</span>.
-      </p>
-      <p className="sr-only">
-        Learn {fmtH(h.learn)} h of core resources + build {fmtH(build)} h ({buildWhat}) + 15% buffer = {h.total} h.
-      </p>
-      <div className="mt-4 flex flex-wrap items-center gap-2" aria-hidden>
-        <Term swatch={course.color} label="Learn" value={`${fmtH(h.learn)} h`} sub="core resources" />
-        <span className="px-0.5 text-lg font-bold text-muted">+</span>
-        <Term swatch="var(--fg)" label="Build" value={`${fmtH(build)} h`} sub={buildWhat} />
-        <span className="px-0.5 text-lg font-bold text-muted">+</span>
-        <Term label="Buffer" value="15%" sub="review, detours" />
-        <span className="px-0.5 text-lg font-bold text-muted">=</span>
-        <Term label="Total" value={`${h.total} h`} sub="for this course" strong />
-      </div>
-      <div className="mt-5 flex h-3 w-full gap-0.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
-        <span className="h-full" style={{ width: `${(h.learn / sum) * 100}%`, background: course.color }} />
-        <span className="h-full bg-fg" style={{ width: `${(build / sum) * 100}%` }} />
-        <span className="h-full" style={{ width: `${(buffer / sum) * 100}%`, background: bufferFill }} />
-      </div>
-      <p className="mt-3 text-[13px] text-muted">
-        Rounded to the nearest 5 hours. Optional resources, and resources not needed for your background, are not counted.
-      </p>
+      <p className="mt-2 text-[15px] leading-relaxed">{course.why}</p>
     </section>
   );
 }
 
-function BuildCard({ course, bg, onOpen }: { course: Course; bg: Background; onOpen: (key: string) => void }) {
-  const proj = course.proj;
+/* ----------------------------------------------------------------------------------------------
+ * Sidebar
+ * -------------------------------------------------------------------------------------------- */
+
+function SideHeading({ icon, children }: { icon?: ReactNode; children: ReactNode }) {
+  return (
+    <h2 className="eyebrow flex items-center gap-1.5">
+      {icon && <span aria-hidden>{icon}</span>}
+      {children}
+    </h2>
+  );
+}
+
+function BuildCard({ course, bg, track, onOpen }: { course: Course; bg: Background; track: Track; onOpen: (key: string) => void }) {
+  const proj = courseProject(course, track);
   if (!proj)
     return (
       <Card className="p-5">
-        <p className="flex items-center gap-2 text-sm font-semibold text-muted">
-          <Hammer size={16} aria-hidden /> What you&apos;ll do
-        </p>
-        <p className="mt-2 text-sm text-muted">This course has no portfolio project. You finish it with {course.ex.length} short exercises:</p>
+        <SideHeading icon={<Hammer size={14} />}>What you&apos;ll do</SideHeading>
+        <p className="mt-2 text-sm text-muted">No portfolio project in this course on your track. You finish it with short exercises:</p>
         <ul className="mt-3 space-y-2 text-sm">
           {course.ex.map((x) => (
             <li key={x} className="flex gap-2">
-              <span className="mt-1.5 size-1.5 shrink-0 rounded-full" style={{ background: course.color }} aria-hidden />
+              <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-fg" aria-hidden />
               {x}
             </li>
           ))}
         </ul>
-        <Button variant="secondary" className="mt-4 w-full sm:w-auto xl:w-full" onClick={() => onOpen("exercises")}>
+        <Button variant="secondary" size="sm" className="mt-4 h-10 w-full" onClick={() => onOpen("exercises")}>
           See the exercises
         </Button>
       </Card>
     );
   return (
     <Card className="p-5">
-      <p className="flex items-center gap-2 text-sm font-semibold text-muted">
-        <Hammer size={16} aria-hidden /> What you&apos;ll build
-      </p>
+      <SideHeading icon={<Hammer size={14} />}>What you&apos;ll build</SideHeading>
       <h3 className="mt-2 text-lg leading-snug font-bold tracking-tight">{proj.t}</h3>
       <p className="mt-1.5 text-sm leading-relaxed text-muted">{proj.d}</p>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted">
@@ -392,61 +336,136 @@ function BuildCard({ course, bg, onOpen }: { course: Course; bg: Background; onO
           <ListChecks size={14} aria-hidden /> {proj.a.length} acceptance criteria
         </span>
       </div>
-      <Button variant="secondary" className="mt-4 w-full sm:w-auto xl:w-full" onClick={() => onOpen("project")}>
+      <Button variant="secondary" size="sm" className="mt-4 h-10 w-full" onClick={() => onOpen("project")}>
         See the project brief
       </Button>
     </Card>
   );
 }
 
-function TrackLink({ course, label }: { course: Course; label: string }) {
+function HoursCard({ course, h, bg }: { course: Course; h: Hours; bg: Background }) {
+  const buffer = Math.max(0, h.total - h.learn - h.ex - h.pr);
+  const sum = h.learn + h.ex + h.pr + buffer || 1;
+  const rows: { label: string; sub: string; value: number; mark: string }[] = [
+    { label: "Learn", sub: "core resources", value: h.learn, mark: "bg-fg" },
+    { label: "Exercises", sub: `${course.ex.length} builds`, value: h.ex, mark: "bg-muted" },
+    ...(h.pr > 0 ? [{ label: "Project", sub: "portfolio piece", value: h.pr, mark: "bg-line-strong" }] : []),
+    { label: "Buffer", sub: "15% for review", value: buffer, mark: "bg-surface-3" },
+  ];
   return (
-    <Link href={`/courses/${course.slug}`} className="flex min-h-11 items-center gap-3 rounded-xl p-2.5 transition-colors hover:bg-surface-2">
+    <Card className="p-5">
+      <SideHeading icon={<Timer size={14} />}>Hours breakdown</SideHeading>
+      <p className="mt-2 text-sm text-muted">
+        For <span className="font-semibold text-fg">{bgLabel[bg].toLowerCase()}</span>
+      </p>
+      <div className="mt-3 flex h-2 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden>
+        {rows.map((r) => (
+          <span key={r.label} className={cn("h-full", r.mark)} style={{ width: `${(r.value / sum) * 100}%` }} />
+        ))}
+      </div>
+      <dl className="mt-3 divide-y divide-line text-sm">
+        {rows.map((r) => (
+          <div key={r.label} className="flex items-center gap-2 py-2">
+            <span className={cn("size-2.5 shrink-0 rounded-sm", r.mark)} aria-hidden />
+            <dt className="min-w-0 flex-1">
+              <span className="font-semibold">{r.label}</span> <span className="text-muted">· {r.sub}</span>
+            </dt>
+            <dd className="font-semibold tabular-nums">{fmtH(r.value)} h</dd>
+          </div>
+        ))}
+        <div className="flex items-center gap-2 pt-2">
+          <dt className="flex-1 font-bold">Total</dt>
+          <dd className="font-bold tabular-nums">{h.total} h</dd>
+        </div>
+      </dl>
+    </Card>
+  );
+}
+
+function TrackCard({ course, label, meta }: { course: Course; label: string; meta?: string }) {
+  return (
+    <Link
+      href={`/courses/${course.slug}`}
+      className="group flex min-h-11 items-center gap-3 rounded-lg border border-line bg-surface p-3 transition-[border-color,box-shadow] hover:border-line-strong hover:shadow-lift"
+    >
       <CourseIcon course={course} size={36} />
       <span className="min-w-0 flex-1">
-        <span className="block text-xs text-muted">{label}</span>
-        <span className="block truncate text-sm font-semibold">{course.t}</span>
+        <span className="eyebrow block !text-[11px]">{label}</span>
+        <span className="block text-sm leading-snug font-semibold group-hover:underline group-hover:underline-offset-4">{course.t}</span>
+        {meta && <span className="block text-[13px] text-muted">{meta}</span>}
       </span>
       <ChevronRight size={16} className="shrink-0 text-muted" aria-hidden />
     </Link>
   );
 }
 
-function TrackLinks({ prev, next, bg, className }: { prev?: Course; next?: Course; bg: Background; className?: string }) {
+function TrackPanel({ prev, next, s }: { prev?: Course; next?: Course; s: ProgressState }) {
   return (
-    <Card className={cn("p-2", className)}>
-      <p className="px-2.5 pt-2 pb-1 text-sm font-semibold text-muted">In the track</p>
-      {next && <TrackLink course={next} label={`Up next · ${courseHours(next, bg).total} h`} />}
-      {prev && <TrackLink course={prev} label="Previous" />}
-      <Link href="/courses" className="flex min-h-11 items-center gap-3 rounded-xl p-2.5 text-sm font-semibold transition-colors hover:bg-surface-2">
-        <span className="grid size-9 place-items-center rounded-xl bg-surface-2" aria-hidden>
-          <BookOpen size={18} />
-        </span>
-        All courses
-      </Link>
-    </Card>
+    <section aria-labelledby="track-panel-title" className="rounded-lg bg-surface-2 p-4">
+      <h2 id="track-panel-title" className="eyebrow">
+        In the track
+      </h2>
+      <div className="mt-3 space-y-2">
+        {prev ? (
+          <TrackCard course={prev} label="Prerequisite" meta={`Course ${pad(courseNumber(prev))}`} />
+        ) : (
+          <div className="rounded-lg border border-line bg-surface p-3">
+            <span className="eyebrow block !text-[11px]">Prerequisite</span>
+            <span className="block text-sm font-semibold">None. The track starts here.</span>
+          </div>
+        )}
+        {next ? (
+          <TrackCard course={next} label="Next course" meta={`${courseHours(next, s.prefs.bg, s.prefs.track).total} h · ${next.level}`} />
+        ) : (
+          <Link href="/practice" className="group flex min-h-11 items-center gap-3 rounded-lg border border-line bg-surface p-3 transition-[border-color,box-shadow] hover:border-line-strong hover:shadow-lift">
+            <span className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-2" aria-hidden>
+              <MessageSquare size={18} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="eyebrow block !text-[11px]">After the last course</span>
+              <span className="block text-sm font-semibold group-hover:underline group-hover:underline-offset-4">Interview practice</span>
+            </span>
+            <ChevronRight size={16} className="shrink-0 text-muted" aria-hidden />
+          </Link>
+        )}
+      </div>
+      <div className="mt-4 border-t border-line-strong/60 pt-3">
+        <p className="text-[13px] text-muted">
+          Your plan: {s.prefs.hpw} h a week · {bgLabel[s.prefs.bg].toLowerCase()}
+          {s.prefs.fast ? " · fast track" : ""}
+        </p>
+        <TextLink href="/track" className="mt-1 min-h-10 text-sm">
+          Adjust your pace <ChevronRight size={15} aria-hidden />
+        </TextLink>
+      </div>
+    </section>
   );
 }
 
+/* ----------------------------------------------------------------------------------------------
+ * Bottom navigation
+ * -------------------------------------------------------------------------------------------- */
+
 function BottomNav({ prev, next }: { prev?: Course; next?: Course }) {
-  const box = "group flex min-h-20 items-center gap-4 rounded-2xl border border-line bg-surface p-4 transition hover:border-fg/30 hover:shadow-[0_8px_30px_-12px_rgba(0,0,0,.25)]";
+  const box =
+    "group flex min-h-20 items-center gap-4 rounded-lg border border-line bg-surface p-4 shadow-card transition-[border-color,box-shadow] hover:border-line-strong hover:shadow-lift";
   return (
-    <nav aria-label="Previous and next course" className="mt-12 grid gap-3 border-t border-line pt-8 sm:grid-cols-2">
+    <nav aria-label="Previous and next course" className="mt-10 grid gap-3 border-t border-line pt-8 sm:grid-cols-2">
       {prev ? (
         <Link href={`/courses/${prev.slug}`} className={box}>
-          <ArrowLeft size={20} className="shrink-0 text-muted transition-transform group-hover:-translate-x-0.5" aria-hidden />
+          <ArrowLeft size={20} className="shrink-0 text-muted" aria-hidden />
           <CourseIcon course={prev} size={40} />
           <span className="min-w-0">
-            <span className="block text-[13px] text-muted">Previous course</span>
-            <span className="block font-bold leading-snug">{prev.t}</span>
+            <span className="eyebrow block">Previous course</span>
+            <span className="mt-0.5 block leading-snug font-bold group-hover:underline group-hover:underline-offset-4">{prev.t}</span>
           </span>
         </Link>
       ) : (
         <Link href="/courses" className={box}>
-          <ArrowLeft size={20} className="shrink-0 text-muted transition-transform group-hover:-translate-x-0.5" aria-hidden />
+          <ArrowLeft size={20} className="shrink-0 text-muted" aria-hidden />
           <span className="min-w-0">
-            <span className="block text-[13px] text-muted">Catalog</span>
-            <span className="block font-bold leading-snug">All courses</span>
+            <span className="eyebrow block">Catalog</span>
+            <span className="mt-0.5 block leading-snug font-bold group-hover:underline group-hover:underline-offset-4">All courses</span>
           </span>
         </Link>
       )}
@@ -454,21 +473,21 @@ function BottomNav({ prev, next }: { prev?: Course; next?: Course }) {
         <Link href={`/courses/${next.slug}`} className={box}>
           <CourseIcon course={next} size={40} />
           <span className="min-w-0 flex-1 sm:-order-1 sm:text-right">
-            <span className="block text-[13px] text-muted">Next course</span>
-            <span className="block font-bold leading-snug">{next.t}</span>
+            <span className="eyebrow block">Next course</span>
+            <span className="mt-0.5 block leading-snug font-bold group-hover:underline group-hover:underline-offset-4">{next.t}</span>
           </span>
-          <ArrowRight size={20} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" aria-hidden />
+          <ArrowRight size={20} className="shrink-0 text-muted" aria-hidden />
         </Link>
       ) : (
         <Link href="/practice" className={box}>
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-surface-2" aria-hidden>
+          <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-2" aria-hidden>
             <MessageSquare size={20} />
           </span>
           <span className="min-w-0 flex-1 sm:-order-1 sm:text-right">
-            <span className="block text-[13px] text-muted">Keep practising</span>
-            <span className="block font-bold leading-snug">Interview practice</span>
+            <span className="eyebrow block">Keep practising</span>
+            <span className="mt-0.5 block leading-snug font-bold group-hover:underline group-hover:underline-offset-4">Interview practice</span>
           </span>
-          <ArrowRight size={20} className="shrink-0 text-muted transition-transform group-hover:translate-x-0.5" aria-hidden />
+          <ArrowRight size={20} className="shrink-0 text-muted" aria-hidden />
         </Link>
       )}
     </nav>
