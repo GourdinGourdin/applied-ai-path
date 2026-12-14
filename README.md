@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Applied AI Path
 
-## Getting Started
+A free, project-based learning platform for becoming an **applied AI engineer**. It takes you from Python foundations through LLM APIs, evals, RAG, agents and MCP, production LLMOps, fine-tuning and AI system design, ending with interview prep.
 
-First, run the development server:
+It's laid out like an online course platform: a career track, course pages with syllabus chapters, XP, levels, streaks, a flashcard practice mode and portfolio projects. There's no account and no backend; progress is saved in your browser.
+
+## What's inside
+
+| Area | Route | What it does |
+| --- | --- | --- |
+| Landing | `/` | Overview of the track, skills, projects and FAQ |
+| Dashboard | `/dashboard` | Continue learning, XP, level, streak, daily goal, next items, achievements, export/import of progress |
+| Career track | `/track` | Pace calculator (background, hours/week, start date, fast track), Gantt timeline, track path, study week |
+| Courses | `/courses`, `/courses/[slug]` | Catalog with search and filters; 11 courses, each with concepts, curated resources, exercises, a project and a self-test |
+| Interview practice | `/practice` | 40-question flashcard deck with keyboard shortcuts, interview loop, take-home briefs |
+| System design | `/system-design` | 45-minute framework, mock-interview timer, 12 prompts, interactive LLM cost calculator |
+| Projects | `/projects` | The 8-project portfolio built across the track, with acceptance checklists |
+| Resources | `/resources` | Free/low-cost/premium programs, budget, a searchable library of every resource, reading list |
+
+**Hours** for each course are calculated as the core resources' hours plus the exercises and project, plus a 15% buffer, adjusted to your background. With "can code a bit" the whole track is about 820 hours, or roughly 55 weeks at 15 hours a week.
+
+## Run it locally
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Edit the curriculum
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- `src/data/raw.ts` holds the course content: topics, resources (with hours, price, core or optional), exercises, projects and self-tests, plus the interview question bank.
+- `src/data/courses.ts` holds per-course metadata: slug, level, colour, icon and skills.
+- `src/data/content.ts` holds programs, the reading list, the portfolio, interview loop and design prompts.
 
-## Learn More
+Progress is keyed by position (`p5-r3` means course 5, resource 3). Append new items at the end of a list rather than inserting in the middle, or existing learners' ticks will shift.
 
-To learn more about Next.js, take a look at the following resources:
+## Stack
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Next.js (App Router) · React · TypeScript · Tailwind CSS · lucide-react. Deployed on Vercel. Progress uses `localStorage` (key `aap-progress-v1`), and you can move it between browsers with export and import on the dashboard.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Credits
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The curriculum links to free and paid resources from Anthropic, OpenAI, Google, Hugging Face, DeepLearning.AI, DataTalks.Club, and the authors credited on each item. Those links and materials belong to their owners. Course dates and prices were checked in December 2026 and change often.

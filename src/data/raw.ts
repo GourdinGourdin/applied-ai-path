@@ -99,7 +99,7 @@ res:[
 {t:"Prompt evaluations course",u:"https://github.com/anthropics/courses",s:"Anthropic",k:"Free",h:5,c:1,n:"Notebooks covering code-graded and model-graded evals."},
 {t:"Task-specific LLM evals that do and don't work",u:"https://eugeneyan.com/writing/evals/",s:"Eugene Yan",k:"Free",h:1.5,c:1},
 {t:"Evaluation best practices",u:"https://developers.openai.com/api/docs/guides/evaluation-best-practices",s:"OpenAI docs",k:"Free",h:1,c:1},
-{t:"AI Engineering, chapters 3–4",u:"https://www.oreilly.com/library/view/ai-engineering/9781098166298/",s:"Chip Huyen, O'Reilly",k:"Paid",h:8,c:1,n:"The one book to buy. You'll use it in five phases."},
+{t:"AI Engineering, chapters 3–4",u:"https://www.oreilly.com/library/view/ai-engineering/9781098166298/",s:"Chip Huyen, O'Reilly",k:"Paid",h:8,c:1,n:"If you buy one book, make it this one: you'll use it in five courses."},
 {t:"promptfoo",u:"https://www.promptfoo.dev/docs/intro/",s:"promptfoo",k:"Free",h:2,c:1,n:"Open-source eval and red-teaming runner that fits CI."},
 {t:"Langfuse",u:"https://langfuse.com/docs",s:"Langfuse",k:"Free",h:2,c:1,n:"Open-source tracing, datasets and evals. Self-host or use the free cloud tier."},
 {t:"Google × Kaggle AI Evaluation Intensive",u:"https://www.kaggle.com/competitions/5-day-ai-evaluation-intensive-course-with-google/overview",s:"Google and Kaggle, live 25–29 Jan 2027",k:"Free",h:10,c:0,n:"Optional. Built for people who have shipped an agent; join live or do it later."},

@@ -1,9 +1,11 @@
-import { Page, PageHeader } from "@/components/ui";
+import type { Metadata } from "next";
+import { Dashboard } from "@/components/dashboard/dashboard";
 
-export default function Placeholder() {
-  return (
-    <Page>
-      <PageHeader title="dashboard" subtitle="Being built." />
-    </Page>
-  );
+export const metadata: Metadata = {
+  title: "Dashboard",
+  description: "Your progress, daily goal, streak and next steps on the applied AI engineer track.",
+};
+
+export default function DashboardPage() {
+  return <Dashboard />;
 }
