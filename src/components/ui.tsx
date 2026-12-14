@@ -6,7 +6,7 @@ import type { Level } from "@/data/types";
  * Design system primitives. Rules (keep pages consistent):
  * - Radius: controls rounded-md (6px), cards rounded-lg (8px), page banners rounded-xl (12px). Nothing rounder.
  * - Depth: 1px borders (border-line) + shadow-card. No glows, no gradients, no blur.
- * - Colour: cream/navy surfaces, ink (navy) for structure, accent (tangerine) ONLY for primary actions,
+ * - Colour: cream/navy surfaces, ink (navy) for structure, accent (blue) ONLY for primary actions,
  *   progress and the single most important highlight on a screen. Course colours only on CourseIcon and small marks.
  * - Type: eyebrow (uppercase micro-label) above titles; titles font-bold tracking-tight; body text-[15px].
  */
@@ -16,7 +16,7 @@ export const cn = (...c: (string | false | null | undefined)[]) => c.filter(Bool
 type ButtonProps = {
   href?: string;
   external?: boolean;
-  /** primary = tangerine CTA · secondary = outlined · ghost = text · dark = ink fill · inverse = on ink banners */
+  /** primary = blue CTA · secondary = outlined · ghost = text · dark = ink fill · inverse = on ink banners */
   variant?: "primary" | "secondary" | "ghost" | "dark" | "inverse";
   size?: "sm" | "md" | "lg";
   className?: string;

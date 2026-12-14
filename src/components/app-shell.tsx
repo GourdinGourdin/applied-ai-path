@@ -48,7 +48,7 @@ const tabs = [
 const isActive = (path: string, href: string) => path === href || path.startsWith(href + "/");
 
 /**
- * Brand mark: a stepped route from a start node up to a tangerine destination node.
+ * Brand mark: a stepped route from a start node up to a blue destination node.
  * No background tile; it takes the current text colour so it works on paper, navy and ink.
  */
 export function LogoMark({ size = 30, className }: { size?: number; className?: string }) {

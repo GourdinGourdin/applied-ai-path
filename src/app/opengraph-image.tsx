@@ -10,7 +10,7 @@ const INK = "#13233b";
 const INK_2 = "#1d3150";
 const CREAM = "#f3efe6";
 const MUTED = "#a8b4c6";
-const ACCENT = "#ff6b35";
+const ACCENT = "#5b9bff";
 
 export default async function Image() {
   const stats = [

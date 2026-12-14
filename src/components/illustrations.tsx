@@ -1,6 +1,6 @@
 /*
  * Flat, geometric banner illustrations for ink (navy) backgrounds. Decorative only (aria-hidden by PageHero).
- * Palette: tangerine accent, cream, soft blue, green. Strokes are hairlines; no gradients or glows.
+ * Palette: blue accent, cream, soft blue, green. Strokes are hairlines; no gradients or glows.
  */
 const A = "var(--accent)";
 const CREAM = "#f3efe6";

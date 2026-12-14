@@ -19,7 +19,7 @@ const printCss = `@media print {
   #${CERT_ID} {
     margin: 0 auto !important; width: 100% !important; max-width: 640px !important; box-shadow: none !important;
     --surface: rgb(255 251 243); --surface-2: rgb(239 231 215); --line: rgb(225 215 196); --line-strong: rgb(201 188 164);
-    --fg: rgb(20 35 58); --muted: rgb(93 100 114); --accent: rgb(255 107 53); --accent-ink: rgb(20 35 58);
+    --fg: rgb(20 35 58); --muted: rgb(93 100 114); --accent: rgb(37 99 235); --accent-ink: rgb(255 255 255);
     color: var(--fg);
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
     break-inside: avoid;

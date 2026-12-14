@@ -4,8 +4,8 @@
 
 /*
  * Design tokens. Light ("paper") is the default; .dark on <html> switches to "midnight".
- * Paper: warm cream canvas, ink-navy structure, tangerine for actions.
- * Midnight: deep navy (never black-green), same tangerine.
+ * Paper: warm cream canvas, ink-navy structure, cobalt blue for actions.
+ * Midnight: deep navy (never black-green), a brighter blue.
  * "ink" is the structural dark colour used for the sidebar and hero banners in BOTH themes.
  */
 :root {
@@ -24,11 +24,11 @@
   --ink-fg: #f3efe6;
   --ink-muted: #a8b4c6;
 
-  --accent: #ff6b35;
-  --accent-hover: #f25a22;
-  --accent-ink: #14233a;
-  --accent-text: #b8400f;
-  --accent-soft: #ffe3d4;
+  --accent: #2563eb;
+  --accent-hover: #1d4fd7;
+  --accent-ink: #ffffff;
+  --accent-text: #1d4fd7;
+  --accent-soft: #dce7fd;
 
   --link: #2251c9;
   --ok: #17804a;
@@ -56,11 +56,11 @@
   --ink-fg: #ecf1f8;
   --ink-muted: #93a3b9;
 
-  --accent: #ff7a45;
-  --accent-hover: #ff8c5c;
+  --accent: #5b9bff;
+  --accent-hover: #78aeff;
   --accent-ink: #0c1726;
-  --accent-text: #ff9a6b;
-  --accent-soft: #3a2419;
+  --accent-text: #8fbaff;
+  --accent-soft: #172c4f;
 
   --link: #8fb0ff;
   --ok: #4cc785;

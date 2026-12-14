@@ -12,8 +12,8 @@ The reference is DataCamp's logged-in app (app.datacamp.com): a white top bar wi
 | `border-line` / `border-line-strong` | `#e1d7c4` / `#c9bca4` | `#22385a` / `#345077` | 1px borders, outlined buttons |
 | `text-fg` / `text-muted` | ink `#14233a` / `#5d6472` | `#ecf1f8` / `#9cabc0` | text |
 | `bg-ink`, `bg-ink-2`, `bg-ink-3`, `text-ink-fg`, `text-ink-muted` | navy `#13233b`… | `#07101d`… | sidebar and page banners in BOTH themes |
-| `bg-accent`, `hover:bg-accent-hover`, `text-accent-ink` | tangerine `#ff6b35` | `#ff7a45` | primary buttons, progress fill, the one key highlight |
-| `text-accent-text`, `bg-accent-soft` | `#b8400f` / `#ffe3d4` | `#ff9a6b` / `#3a2419` | accent text on surfaces, accent tags |
+| `bg-accent`, `hover:bg-accent-hover`, `text-accent-ink` | blue `#2563eb` (white text) | `#5b9bff` (navy text) | primary buttons, progress fill, the one key highlight |
+| `text-accent-text`, `bg-accent-soft` | `#1d4fd7` / `#dce7fd` | `#8fbaff` / `#172c4f` | accent text on surfaces, accent tags |
 | `text-link` | `#2251c9` | `#8fb0ff` | "See all" links, inline links |
 | `text-ok`, `bg-ok-soft` | green | green | completed states, level bars |
 | `text-warn`, `text-bad` | | | warnings, destructive |
@@ -40,7 +40,7 @@ Font: Figtree (`font-sans`), Geist Mono for code or timers only.
 - `TextLink`: blue link with a chevron.
 - `StatTile`, `Page`.
 - Illustrations (`src/components/illustrations.tsx`): `ArtLayers` (track), `ArtLoop` (courses), `ArtCards` (practice), `ArtBlueprint` (system design), `ArtBlocks` (projects), `ArtShelf` (resources), `ArtSummit` (dashboard and landing).
-- Shared app components: `CourseCard`, `CourseIcon`, `CheckItem`, `AppShell`, `Logo` and `LogoMark` (the brand mark is a stepped route line ending in a tangerine node; never draw a letter-in-a-tile logo).
+- Shared app components: `CourseCard`, `CourseIcon`, `CheckItem`, `AppShell`, `Logo` and `LogoMark` (the brand mark is a stepped route line ending in a blue node; never draw a letter-in-a-tile logo).
 
 ## Rules
 
