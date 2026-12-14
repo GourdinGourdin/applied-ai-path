@@ -1,4 +1,5 @@
 import { rawCourses } from "./raw";
+import { sprintLayers } from "./sprint";
 import type { Course, IconKey, Level } from "./types";
 
 const meta: Record<string, { slug: string; level: Level; color: string; icon: IconKey; skills: string[] }> = {
@@ -15,7 +16,19 @@ const meta: Record<string, { slug: string; level: Level; color: string; icon: Ic
   p10: { slug: "interviews-portfolio", level: "Advanced", color: "#A16207", icon: "briefcase", skills: ["Coding", "Take-homes", "Mock interviews", "Portfolio"] },
 };
 
-export const courses: Course[] = rawCourses.map((c) => ({ ...c, ...meta[c.id], summary: c.goal }));
+export const courses: Course[] = rawCourses.map((c) => {
+  const L = sprintLayers[c.id];
+  const res = c.res.map((r, i) => (L?.fix?.[i] ? { ...r, ...L.fix[i] } : r));
+  return {
+    ...c,
+    ...meta[c.id],
+    summary: c.goal,
+    res: L?.addRes ? [...res, ...L.addRes] : res,
+    ex: L?.addEx ? [...c.ex, ...L.addEx] : c.ex,
+    sprint: L?.sprint,
+    fullSkip: L?.fullSkip,
+  };
+});
 
 export const courseBySlug = (slug: string) => courses.find((c) => c.slug === slug);
 export const courseById = (id: string) => courses.find((c) => c.id === id);

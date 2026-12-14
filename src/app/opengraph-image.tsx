@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { facts, fmt } from "@/components/landing/facts";
+import { facts } from "@/components/landing/facts";
 
 export const alt = "Applied AI Path: a free career track to become an applied AI engineer";
 export const size = { width: 1200, height: 630 };
@@ -15,8 +15,8 @@ const ACCENT = "#ff6b35";
 export default async function Image() {
   const stats = [
     [String(facts.courses), "courses"],
-    [`${fmt(facts.hours)} h`, "guided work"],
-    [String(facts.projects), "portfolio projects"],
+    [`${facts.sprintWeeks} weeks`, "to job-ready"],
+    [String(facts.sprintProjects), "portfolio projects"],
     [String(facts.questions), "interview questions"],
   ];
   return new ImageResponse(

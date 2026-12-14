@@ -1,0 +1,73 @@
+[
+ {
+  "id": "p7",
+  "append_res": [
+   {"t":"Building a generative AI platform","u":"https://huyenchip.com/2024/07/25/genai-platform.html","s":"Chip Huyen","k":"Free","h":1,"c":1,"n":"The reference architecture in one post: context, guardrails, router and gateway, caches, write actions, observability.","sprintOnly":false},
+   {"t":"Latency optimization","u":"https://developers.openai.com/api/docs/guides/latency-optimization","s":"OpenAI docs","k":"Free","h":0.5,"c":0,"n":"Seven principles (fewer tokens, fewer requests, parallelize, stream...) and how to measure TTFT and p95.","sprintOnly":false},
+   {"t":"Prompt management","u":"https://langfuse.com/docs/prompt-management/overview","s":"Langfuse","k":"Free","h":0.5,"c":0,"n":"Versioned prompts with labels, linked to traces, so you can roll back and compare versions.","sprintOnly":false}
+  ],
+  "append_ex": [
+   {"t":"Deploy your RAG or agent API as a container (Render, Fly.io or Cloud Run) with secrets in environment variables, a /health endpoint, request timeouts and streamed responses","sprintOnly":true},
+   {"t":"Put a gateway in front of your app (LiteLLM or your own wrapper): retries with timeouts, a fallback provider, a per-user rate limit and a daily token budget; revoke the primary key and show traffic fails over","sprintOnly":true},
+   {"t":"Version your system prompt in Langfuse, turn on prompt caching and streaming, and put a before/after table of TTFT, p50/p95 latency and cost per request in your README","sprintOnly":true}
+  ],
+  "sprint": {
+   "res": [12, 13, 14, 7, 3, 6, 5],
+   "ex": [5, 6, 7],
+   "xh": 3.5,
+   "proj": {"h": 3, "a": [1, 3, 4]},
+   "exit": [0, 1, 2]
+  },
+  "fixes": [
+   {"res": 6, "field": "h", "value": 0.5, "why": "The Anthropic page is about 1,500 words; 30 minutes covers it with the examples."}
+  ],
+  "sprint_hours_some": 15,
+  "rationale": "Raw 13 h (6.5 reading + 3.5 exercises + 3 project). Chip Huyen's platform post replaces applied-llms.org (3 h) and the Eugene Yan patterns post as the single architecture read. OpenAI's latency guide, LiteLLM and Langfuse prompt management cover latency, fallbacks, rate limits and prompt versioning. OWASP, Anthropic's injection mitigations and Agent Breaker cover safety; the lethal trifecta is already in p6. Three hands-on exercises cover deploy, gateway/fallback and caching/latency, and replace the five full-track exercises. The project is cut to tracing dashboard, guardrails and a cost report/runbook/diagram. Dropped auth, eval-gated CI (done in p4) and real users. Paid books and the 8 h FSDL bootcamp are not in the sprint."
+ },
+ {
+  "id": "p9",
+  "append_res": [
+   {"t":"Delivery framework","u":"https://www.hellointerview.com/learn/system-design/in-a-hurry/delivery","s":"Hello Interview","k":"Free","h":0.5,"c":1,"n":"The 45-minute structure (requirements, entities, API, high-level design, deep dives) on one page.","sprintOnly":true},
+   {"t":"ML and LLM system design case studies: four LLM write-ups","u":"https://www.evidentlyai.com/ml-system-design","s":"Evidently AI","k":"Free","h":1.5,"c":1,"n":"Filter to LLM. Read one RAG assistant, one agent, one moderation and one recommendation case.","sprintOnly":true},
+   {"t":"Introducing gpt-oss-safeguard","u":"https://openai.com/index/introducing-gpt-oss-safeguard/","s":"OpenAI","k":"Free","h":0.5,"c":0,"n":"Policy-as-prompt moderation versus trained classifiers, and OpenAI's layered fast-classifier-then-reasoner design (Oct 2025).","sprintOnly":false},
+   {"t":"Harmful content detection (problem breakdown)","u":"https://www.hellointerview.com/learn/ml-system-design/problem-breakdowns/harmful-content","s":"Hello Interview","k":"Free","h":0.5,"c":0,"n":"A full worked moderation design with multimodal models, labels, metrics and human review.","sprintOnly":false},
+   {"t":"Improving recommendation systems and search in the age of LLMs","u":"https://eugeneyan.com/writing/recsys-llm/","s":"Eugene Yan","k":"Free","h":1,"c":0,"n":"How Netflix, Spotify, YouTube and others use LLMs in recsys and search (2025).","sprintOnly":false}
+  ],
+  "append_ex": [
+   {"t":"Do four timed 45-minute designs with a diagram, one each: a RAG assistant over company docs, an agent platform for internal tools (MCP, permissions, budgets, tracing), LLM-assisted content moderation, and LLM-enhanced recommendations; then compare each with the readings","sprintOnly":true},
+   {"t":"Do two back-of-envelope estimates at current API prices, for example a support assistant with 1M daily users: requests per second at peak, tokens per day, monthly cost, savings from caching and routing, and a latency budget per component","sprintOnly":true}
+  ],
+  "sprint": {
+   "res": [9, 4, 10, 11, 12, 13],
+   "ex": [3, 4, 2],
+   "xh": 6,
+   "proj": {"h": 2.5, "a": [0, 1, 2, 3, 4]},
+   "exit": [0, 1]
+  },
+  "fixes": [],
+  "sprint_hours_some": 15,
+  "rationale": "Raw 13 h (4.5 reading + 6 exercises + 2.5 design doc). The paid ByteByteGo course, the System Design Primer and the 6 h Hello Interview course are replaced by the free one-page delivery framework. One free worked read for each of the four designs: LinkedIn (RAG assistant), Evidently cases (agent), gpt-oss-safeguard and Hello Interview's breakdown (moderation), and Eugene Yan (recommendations). The agent-platform design draws on Chip Huyen's platform post (p7) and Anthropic's multi-agent post (p6). The work is reps: four timed designs, two cost estimates, one recorded walkthrough and a short design doc for the flagship."
+ },
+ {
+  "id": "p10",
+  "append_res": [
+   {"t":"Grind 75","u":"https://www.techinterviewhandbook.org/grind75/","s":"Tech Interview Handbook","k":"Free","h":5,"c":1,"n":"A shorter, customizable Blind 75. Do the easy and medium problems on arrays, hashing, two pointers, BFS/DFS and heaps.","sprintOnly":true},
+   {"t":"Behavioral interviews: how to prepare","u":"https://www.techinterviewhandbook.org/behavioral-interview/","s":"Tech Interview Handbook","k":"Free","h":1,"c":1,"n":"STAR(R) with a worked example, the big three questions and a seven-step prep plan.","sprintOnly":true}
+  ],
+  "append_ex": [
+   {"t":"Do four mock interviews with a peer or an AI interviewer, one of each: coding (one medium problem in 30 minutes, talking aloud), LLM practical (build a small extraction or RAG feature with a 10-case eval in 60-90 minutes), AI system design (45 minutes) and behavioral; write down three fixes after each","sprintOnly":true},
+   {"t":"Write five STAR stories with numbers, at least two from your sprint projects (a hard bug, a trade-off, an eval result that changed your mind)","sprintOnly":true},
+   {"t":"Publish one 800-word write-up of your flagship project: problem, design, eval numbers, cost and latency, and what you'd change","sprintOnly":true}
+  ],
+  "sprint": {
+   "res": [7, 8, 3],
+   "ex": [4, 5, 3, 6],
+   "xh": 7.5,
+   "proj": {"h": 3, "a": [0, 1]},
+   "exit": [1, 2]
+  },
+  "fixes": [],
+  "sprint_hours_some": 20,
+  "rationale": "Raw 17.5 h (7 reading/practice + 7.5 exercises + 3 project). Grind 75 (5 h of easy/medium core patterns) replaces the 35 h NeetCode roadmap. Applied AI loops lean on practical and LLM rounds, so the time goes to four mixed mocks (including an LLM practical with an eval), the 40-question bank out loud, five STAR stories, and Aced's 2026 AI engineer question guide. The project keeps only the profile linking three flagships, each with a demo video, eval table and diagram, plus one write-up (an exercise). Three blog posts, the open-source PR, take-homes, Chip Huyen's book and the talks stay in the full track. Exit 0 (two mocks of each type) is not used because the sprint does four mocks in total."
+ }
+]

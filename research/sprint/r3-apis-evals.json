@@ -1,0 +1,46 @@
+[
+ {
+  "id": "p3",
+  "append_res": [
+   {"t":"Building with the Claude API: sprint sections","u":"https://anthropic.skilljar.com/claude-with-the-anthropic-api","s":"Anthropic Academy","k":"Free","h":4.5,"c":1,"n":"Do only: Accessing Claude with the API, Prompt engineering techniques, Tool use with Claude, Features of Claude (thinking, images, PDFs, citations, caching). Skip RAG, MCP, apps and agents: later courses cover them.","sprintOnly":true},
+   {"t":"Structured outputs (JSON outputs and strict tool use)","u":"https://platform.claude.com/docs/en/build-with-claude/structured-outputs","s":"Anthropic docs","k":"Free","h":0.5,"c":0,"n":"Claude's native schema-constrained output, with Pydantic and Zod helpers (messages.parse).","sprintOnly":false},
+   {"t":"Pydantic for LLM Workflows","u":"https://www.deeplearning.ai/short-courses/pydantic-for-llm-workflows/","s":"DeepLearning.AI","k":"Free","h":2,"c":0,"n":"1h50m short course, updated Oct 2026: validate LLM responses, pass models to the API, tool calling.","sprintOnly":false},
+   {"t":"OpenAI compatibility","u":"https://ai.google.dev/gemini-api/docs/openai","s":"Google Gemini API docs","k":"Free","h":0.5,"c":0,"n":"Call Gemini with the OpenAI SDK: the quickest way to put several providers behind one interface.","sprintOnly":false}
+  ],
+  "append_ex": [],
+  "sprint": {
+   "res": [11, 12, 3, 13, 8, 14],
+   "ex": [0, 3],
+   "xh": {"new": 3.5, "some": 2.5, "dev": 2},
+   "proj": {"h": {"new": 8, "some": 6, "dev": 5}, "a": [0, 1, 3]},
+   "exit": [0, 2, 3]
+  },
+  "fixes": [
+   {"res": 10, "field": "h", "value": 1.7, "why": "Course page lists 1h40m (9 video lessons)."}
+  ],
+  "sprint_hours_some": 20,
+  "rationale": "Raw for some: resources 10.5 + exercises 2.5 + project 6 = 19 h, x1.15 = 21.9, shown as 20. The spine is the API, prompting, tool-use and features sections of Anthropic's 'Building with the Claude API' (about 4.5 of its roughly 9 h). Added Claude's native structured outputs doc, DLAI's Pydantic course (validation and retries) and Gemini's OpenAI-compatibility page for the multi-provider basics, and kept the OpenAI structured outputs guide and the prompt caching doc. Cut for the sprint: the 6 h prompt tutorial, the open-ended cookbooks, the full Academy catalog and Instructor (all still in the full track). DocParse stays as the portfolio project, cut to schema-valid output on 50 docs, retries/fallback and a README cost/latency table. Exit question 1 (caching vs batch) was dropped because batch isn't covered in the sprint cut."
+ },
+ {
+  "id": "p4",
+  "append_res": [
+   {"t":"Product Evals in Three Simple Steps","u":"https://eugeneyan.com/writing/product-evals/","s":"Eugene Yan, Nov 2025","k":"Free","h":0.5,"c":0,"n":"Label pass/fail data, align one judge per criterion (precision, recall, kappa on a dev/test split), run the harness on every change.","sprintOnly":false},
+   {"t":"Langfuse tracing quickstart","u":"https://langfuse.com/docs/observability/get-started","s":"Langfuse","k":"Free","h":1,"c":1,"n":"Get keys on the free cloud tier and ingest your first traces (OpenAI SDK wrapper, Python/JS SDK or OpenTelemetry).","sprintOnly":true}
+  ],
+  "append_ex": [
+   {"t":"Error analysis on your Phase 3 project: run it on 50 real or synthetic inputs, label each output pass or fail with a one-line reason, group the failures into 3 to 6 categories and count them","sprintOnly":true}
+  ],
+  "sprint": {
+   "res": [1, 2, 4, 14, 15],
+   "ex": [4, 3],
+   "xh": {"new": 3.5, "some": 2.5, "dev": 2},
+   "proj": {"h": {"new": 6, "some": 4.5, "dev": 4}, "a": [1, 2, 4]},
+   "exit": [0, 1]
+  },
+  "fixes": [
+   {"res": 1, "field": "t", "value": "AI Evals: Everything You Need to Know (evals FAQ)", "why": "Page was retitled; same URL, updated Sep 2026."}
+  ],
+  "sprint_hours_some": 15,
+  "rationale": "Raw for some: resources 7 + exercises 2.5 + project 4.5 = 14 h, x1.15 = 16.1, shown as 15. Error analysis comes first: the Hamel and Shreya FAQ plus a new sprint-only exercise (label 50 outputs from the p3 project and build a failure taxonomy). Then Hamel's LLM-as-judge guide and Eugene Yan's Nov 2025 three-step post for judge validation, Anthropic's eval doc, and the Langfuse quickstart for tracing. EvalKit stays as a reduced project: code checks plus a calibrated judge, a CI gate and a short write-up, with no 100-case golden set and no 3-model report. Cut for the sprint: Chip Huyen's chapters, the Anthropic evals course, promptfoo, the agent-evals post (it fits p6) and the 2024 intro posts."
+ }
+]

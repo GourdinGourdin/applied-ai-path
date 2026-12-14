@@ -7,7 +7,7 @@ import { facts, fmt, hoursFor, preview } from "./facts";
 
 /** Full-bleed ink hero: headline, calls to action and a product preview built from real UI. */
 export function Hero() {
-  const checks = ["Free, no account needed", `${facts.courses} courses, about ${fmt(facts.hours)} hours`, "Progress saved in your browser"];
+  const checks = ["Free, no account needed", `${facts.sprintWeeks}-week sprint, or the full ${fmt(facts.hours)} h program`, "Progress saved in your browser"];
   return (
     <section aria-labelledby="hero-title" className="ink-lines bg-ink text-ink-fg [--focus:var(--ink-fg)]">
       <div className="mx-auto grid max-w-[1180px] gap-12 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-14 lg:px-10 lg:py-20">
@@ -17,8 +17,8 @@ export function Hero() {
             Become an <span className="text-accent">applied AI engineer</span>, one project at a time.
           </h1>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-muted">
-            A project-based path from Python to job offers. Learn from hand-picked resources, practice with short exercises, ship {facts.projects} portfolio projects and rehearse
-            every interview round.
+            A project-based path from Python to job offers in about three months. Learn from hand-picked resources, practice with short exercises, ship {facts.sprintProjects} portfolio
+            projects and rehearse every interview round. Want depth? The full program goes further.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Button href="/dashboard" size="lg">

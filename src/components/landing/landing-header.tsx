@@ -40,12 +40,16 @@ export function LandingHeader() {
         </nav>
         <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
           <ThemeToggle />
-          <Button href="/courses" variant="secondary" size="sm" className="hidden md:inline-flex">
-            Browse courses
-          </Button>
-          <Button href="/dashboard" size="sm" className="hidden sm:inline-flex">
-            Start learning <ArrowRight size={16} aria-hidden />
-          </Button>
+          <span className="hidden md:contents">
+            <Button href="/courses" variant="secondary" size="sm">
+              Browse courses
+            </Button>
+          </span>
+          <span className="hidden sm:contents">
+            <Button href="/dashboard" size="sm">
+              Start learning <ArrowRight size={16} aria-hidden />
+            </Button>
+          </span>
           <button
             type="button"
             onClick={() => setOpen((o) => !o)}

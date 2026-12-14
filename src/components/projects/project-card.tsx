@@ -4,6 +4,7 @@ import { useId, useState } from "react";
 import { ChevronDown, CircleCheck, CircleDashed, CirclePause, CirclePlay, Clock, ListChecks, Zap } from "lucide-react";
 import { courseNumber } from "@/data/courses";
 import { useProgress } from "@/lib/progress";
+import { inTrack } from "@/lib/curriculum";
 import { CheckItem } from "@/components/check-item";
 import { CourseIcon } from "@/components/course-icon";
 import { Pill, ProgressBar, cn } from "@/components/ui";
@@ -109,11 +110,13 @@ export function ProjectCard({ entry, index }: { entry: ProjectEntry; index: numb
               </>
             )}
             <ul className="mt-1 divide-y divide-line" aria-label={`Acceptance criteria: ${c.proj!.t}`}>
-              {c.proj!.a.map((a, i) => (
-                <li key={i}>
-                  <CheckItem id={`${c.id}-a${i}`} label={a} />
-                </li>
-              ))}
+              {c.proj!.a.map((a, i) =>
+                inTrack(c, "project", i, s.prefs.track) ? (
+                  <li key={i}>
+                    <CheckItem id={`${c.id}-a${i}`} label={a} />
+                  </li>
+                ) : null,
+              )}
             </ul>
           </div>
         ))}

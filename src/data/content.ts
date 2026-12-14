@@ -17,13 +17,13 @@ export const roles = [
 /** The portfolio built across the track. courseId links to the course that owns the project. */
 export const portfolio = [
   { name: "Notes API", courseId: "p1", blurb: "The typed, tested FastAPI + Postgres template you reuse for every later project.", stack: ["FastAPI", "Postgres", "pytest", "Docker", "CI"] },
-  { name: "DocParse", courseId: "p3", blurb: "Documents in, validated JSON out, across two LLM providers with retries and cost logging.", stack: ["Claude", "OpenAI", "Pydantic", "Instructor"] },
+  { name: "DocParse", courseId: "p3", blurb: "Documents in, validated JSON out, across two LLM providers with retries and cost logging.", sprintBlurb: "Documents in, validated JSON out, with retries, cost logging and a field-accuracy score on a small labelled set.", stack: ["Claude", "OpenAI", "Pydantic", "Instructor"] },
   { name: "EvalKit", courseId: "p4", blurb: "Golden dataset, code checks and a calibrated LLM judge that gate every pull request.", stack: ["promptfoo", "Langfuse", "GitHub Actions"] },
-  { name: "Ask-the-Docs", courseId: "p5", blurb: "Hybrid-search RAG with reranking, citations and an ablation table that proves each part.", stack: ["pgvector", "BM25", "Cross-encoder", "Ragas"] },
-  { name: "Ops agent + MCP server", courseId: "p6", blurb: "A domain agent with its own MCP server, budgets, human approval and agent evals.", stack: ["MCP", "Claude Agent SDK", "Tracing"] },
+  { name: "Ask-the-Docs", courseId: "p5", blurb: "Hybrid-search RAG with reranking, citations and an ablation table that proves each part.", sprintBlurb: "Hybrid-search RAG with citations and a small eval set reporting recall@k and faithfulness.", stack: ["pgvector", "BM25", "Cross-encoder", "Ragas"] },
+  { name: "Ops agent + MCP server", courseId: "p6", blurb: "A domain agent with its own MCP server, budgets, human approval and agent evals.", sprintBlurb: "A focused agent on your own MCP server, with step budgets, approval for writes and a task-success eval.", stack: ["MCP", "Claude Agent SDK", "Tracing"] },
   { name: "Production hardening", courseId: "p7", blurb: "Auth, rate limits, guardrails, dashboards and real users on your flagship project.", stack: ["LiteLLM", "OpenTelemetry", "k6"] },
   { name: "Small model, big win", courseId: "p8", blurb: "A LoRA fine-tune of a small open model that matches a frontier prompt at a fraction of the cost.", stack: ["Unsloth", "vLLM", "Hugging Face"] },
-  { name: "Design doc + portfolio", courseId: "p10", blurb: "A senior-grade design doc and a portfolio a recruiter understands in two minutes.", stack: ["Excalidraw", "Loom", "Blog"] },
+  { name: "Design doc + portfolio", courseId: "p10", blurb: "A senior-grade design doc and a portfolio a recruiter understands in two minutes.", sprintBlurb: "One GenAI design doc and a portfolio page that explains your three sprint projects in two minutes.", stack: ["Excalidraw", "Loom", "Blog"] },
 ];
 
 export const interviewLoop = [
@@ -109,7 +109,7 @@ export const programs: { tier: string; blurb: string; items: Program[] }[] = [
 
 export const news = [
   { name: "Simon Willison's weblog", url: "https://simonwillison.net/", note: "Daily, hands-on notes on new models, tools and prompt injection" },
-  { name: "Latent Space", url: "https://www.latent.space/", note: "Newsletter and podcast for AI engineers; the yearly reading list is gold" },
+  { name: "Latent Space", url: "https://latent.space/", note: "Newsletter, podcast and the daily AI News recap for AI engineers; the yearly reading list is gold" },
   { name: "Anthropic Engineering", url: "https://www.anthropic.com/engineering", note: "Deep posts on agents, context engineering, tools and evals" },
   { name: "OpenAI Cookbook", url: "https://developers.openai.com/cookbook", note: "Worked examples for new API features" },
   { name: "Google Developers Blog", url: "https://developers.googleblog.com/", note: "Gemini API, ADK and model launches" },
@@ -120,6 +120,10 @@ export const news = [
   { name: "Interconnects", url: "https://www.interconnects.ai/", note: "Nathan Lambert on post-training and open models" },
   { name: "The Batch", url: "https://www.deeplearning.ai/the-batch/", note: "Weekly news digest from DeepLearning.AI" },
   { name: "AI Engineer on YouTube", url: "https://www.youtube.com/@aiDotEngineer", note: "Conference talks from teams shipping AI products" },
+  { name: "Ahead of AI", url: "https://magazine.sebastianraschka.com/", note: "Sebastian Raschka explains new LLM architectures, reasoning and training research for practitioners" },
+  { name: "Philipp Schmid", url: "https://www.philschmid.de/", note: "Short, practical guides on agents, context engineering and the Gemini and open-model ecosystem" },
+  { name: "Jason Liu", url: "https://jxnl.co/writing/", note: "RAG, structured outputs and evals, from consulting on real systems" },
+  { name: "Lil'Log", url: "https://lilianweng.github.io/", note: "Lilian Weng's deep, well-cited surveys of agents, reasoning and hallucination; few posts, all worth reading" },
 ];
 
 export const studyRules = [

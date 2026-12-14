@@ -1,7 +1,7 @@
 // Curriculum content, extracted from the original roadmap page.
 // Item ids are index-based (e.g. "p5-r3" = phase 5, resource 3): keep array order stable,
 // or saved progress will point at the wrong items.
-import type { Course, QuestionGroup } from "./types";
+import type { Course, Question, QuestionGroup } from "./types";
 
 export const rawCourses: Omit<Course, "slug" | "level" | "color" | "icon" | "summary" | "skills">[] = [
 
@@ -291,9 +291,66 @@ const qbRaw: { c: string; q: [string, string][] }[] = [
 ["Why applied AI engineering, and why this company?","Connect your projects to their product. Show you've used their product or API, and name the first thing you'd evaluate or improve."]]}
 ];
 
+// Interview questions added December 2026, appended to the end of each category so existing ids
+// ("iq-<group>-<index>") keep pointing at the same questions.
+const extraQuestions: Record<string, Question[]> = {
+  "LLM fundamentals": [
+    {
+      "q": "How does working with a reasoning model differ from a standard chat model?",
+      "a": "Give it the goal, constraints and success criteria rather than step-by-step instructions; hand-written chain-of-thought scaffolding often helps little or hurts. Control spend with the provider's effort or thinking-budget setting, and remember thinking tokens are billed as output and add latency even when they aren't shown. In tool loops, pass the returned thinking or reasoning items back unchanged as the API requires. Don't treat displayed reasoning as a faithful explanation; evaluate the final answers. Tune effort per route on your eval set: a newer model at low effort can match an older one at high effort for less."
+    }
+  ],
+  "Prompting and context": [
+    {
+      "q": "Structured outputs guarantee a schema-valid response. What can still go wrong?",
+      "a": "The JSON parses but the content can be wrong: invented values for required fields, a plausible enum picked when nothing fits, or a cut-off answer when max tokens is hit. Make fields nullable or add an explicit unknown value so the model isn't forced to guess, and put any reasoning or evidence fields before the answer fields, because generation runs left to right. Large, deeply nested or heavily constrained schemas can lower quality, so keep them flat and split hard extractions into steps. Check business rules in code (totals add up, dates in range) and measure field-level accuracy against a labelled set: schema validity is not correctness."
+    }
+  ],
+  "RAG": [
+    {
+      "q": "What is agentic retrieval, and when does it beat a fixed retrieve-then-generate pipeline?",
+      "a": "Instead of one retrieval step, the model gets search tools (vector search, keyword search, grep, SQL, file reads), decides what to query, reads the results and searches again until it has enough. It wins on multi-hop and comparison questions, vague queries that need reformulating, and code or structured corpora where exact search works well; coding agents mostly navigate with grep and file reads, not embeddings. It costs more tokens and latency and is less predictable, so keep a fixed pipeline for simple, high-volume lookups and route only hard queries to the agent. Evaluate the final answer and the search trajectory, and cap the number of steps."
+    },
+    {
+      "q": "How do you choose an embedding model?",
+      "a": "Use public leaderboards such as MTEB only to shortlist; scores are partly contaminated and rarely match your domain. Build a small labelled set of real queries and relevant chunks and compare recall@k for two or three candidates against a BM25 baseline. Weigh language coverage, maximum input length, dimensions and storage cost (Matryoshka-style models let you truncate vectors), latency, price, and whether you must self-host for privacy. Switching later means re-embedding the whole corpus, so version the index and store the model name with every vector."
+    }
+  ],
+  "Agents and tools": [
+    {
+      "q": "When would you build an MCP server instead of plain function calling, and how do you secure a remote one?",
+      "a": "Plain function calling is enough when one application owns the tools. Build an MCP server when the same integration must work across several clients or teams, or when you expose a product to other people's agents. Remote servers use the Streamable HTTP transport with OAuth-based authorization: issue scoped, short-lived tokens per user, enforce permissions on the server, never pass the client's token through to downstream APIs, and validate every input. On the client side, allow-list and pin trusted servers, watch for tool descriptions that change or carry instructions (tool poisoning), require approval for destructive tools, and log every call."
+    },
+    {
+      "q": "How would you give an agent memory across sessions?",
+      "a": "Separate working context from long-term memory. Within a session, manage context with compaction, clearing old tool results and sub-agents with clean contexts. Across sessions, store explicit memories (preferences, learned facts, task notes) in files or a database that the agent reads and writes through tools, and retrieve the relevant ones at the start of a task instead of loading everything. Define a write policy, deduplicate and expire stale entries, and isolate memory per user, because it is a privacy and prompt-injection surface. Evaluate it on returning-user scenarios: does it raise task success, and does it ever surface wrong or outdated facts?"
+    }
+  ],
+  "Evals and production": [
+    {
+      "q": "How does prompt caching work, and when does it actually save money?",
+      "a": "The provider reuses computation for an exact token prefix, so put tools, the system prompt and fixed documents first and per-request content (timestamps, the user question) last; one changed byte, a reordered tool list or a model switch invalidates everything after it. On Anthropic you mark cache breakpoints and pay a write premium (1.25× base input for a 5-minute TTL, 2× for 1 hour), then reads cost about 0.1× or less; OpenAI and Gemini cache long prefixes automatically at a discount with no write fee. With a 5-minute TTL, two requests on the same prefix already break even. Prefixes below a model-specific minimum length don't cache, so verify hits with the cached-token fields in the usage response and track hit rate as a cost metric. It also cuts time to first token on long prompts."
+    },
+    {
+      "q": "How do you generate synthetic test data for evals without fooling yourself?",
+      "a": "Start from real traffic and error analysis so you know which failure modes matter. Define dimensions (for example persona, intent, difficulty, edge case), sample combinations, then have an LLM write realistic inputs for each; generate inputs, not expected answers. Review a sample by hand, drop unrealistic cases and check diversity so you don't end up with a hundred paraphrases of one case. Label synthetic and real examples separately, report scores on both, and replace synthetic cases with real failures as production data arrives."
+    },
+    {
+      "q": "What guardrails would you put around an LLM feature, and where?",
+      "a": "Input: rate and size limits, PII redaction, moderation, and an injection or off-topic classifier. Output: schema validation, grounding or citation checks for factual claims, PII and secret-leak detection, and a policy classifier for regulated content. Actions: least-privilege tools, allow-lists and human approval above a risk threshold. Run cheap checks in parallel with generation to limit latency, decide fail-open or fail-closed per check, and measure each guardrail's false-positive and false-negative rates on a labelled set, because an over-eager filter is a product bug too."
+    }
+  ],
+  "Behavioral and projects": [
+    {
+      "q": "How do you use AI coding tools in your work, and how do you keep quality up?",
+      "a": "Be specific: name the tools (for example Claude Code or Cursor) and what you delegate, such as scaffolding, tests, refactors and exploring unfamiliar code. Describe your controls: a written spec or plan first, small reviewable diffs, tests and type checks as the agent's feedback loop, and reading every line before it merges. Give one example where the tool was wrong and how you caught it. Interviewers want to see that you move faster without giving up ownership, and that you can still write and explain the core logic yourself."
+    }
+  ]
+};
+
 export const questionBank: QuestionGroup[] = qbRaw.map((g) => ({
   category: g.c,
-  questions: g.q.map(([q, a]) => ({ q, a })),
+  questions: [...g.q.map(([q, a]) => ({ q, a })), ...(extraQuestions[g.c] ?? [])],
 }));
 
 export const framework: [string, number, string][] = [["Clarify requirements and constraints",5,"Users, scale, latency, accuracy tolerance, data, privacy, API or self-host"],["Success metrics and evals",4,"Offline evals, online metrics, business KPI"],["Back-of-envelope numbers",4,"Requests per second, tokens, cost, storage"],["High-level architecture",8,"Draw it; walk one request through"],["Data, retrieval and model choices",8,"Chunking, indexes, model tiers, routing"],["Deep dive on one or two hard parts",10,"Wherever the interviewer pushes"],["Failure modes, safety, guardrails",3,"Injection, hallucination, outages, abuse"],["Monitoring and iteration",3,"What you'd watch and improve first"]];

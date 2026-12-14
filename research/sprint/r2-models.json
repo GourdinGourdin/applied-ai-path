@@ -1,0 +1,49 @@
+[
+ {
+  "id": "p2",
+  "append_res": [
+   {"t":"Transformers and Attention, Deep Learning chapters 5–6","u":"https://www.3blue1brown.com/lessons/gpt","s":"3Blue1Brown","k":"Free","h":1.25,"c":1,"n":"Start with the 8-minute 'Large Language Models explained briefly', then chapters 5 (GPT) and 6 (attention). About an hour of video.","sprintOnly":true},
+   {"t":"How Transformer LLMs Work","u":"https://www.deeplearning.ai/courses/how-transformer-llms-work","s":"DeepLearning.AI (Jay Alammar, Maarten Grootendorst)","k":"Free","h":1.75,"c":0,"n":"1 h 44 min short course: tokenizers, embeddings, attention, KV cache, mixture of experts, with code.","sprintOnly":false},
+   {"t":"Transformer Explainer","u":"https://poloclub.github.io/transformer-explainer/","s":"Georgia Tech Polo Club","k":"Free","h":0.5,"c":0,"n":"Interactive GPT-2 in the browser; play with temperature, top-k and top-p and watch the next-token distribution change.","sprintOnly":false},
+   {"t":"Understanding Reasoning LLMs","u":"https://magazine.sebastianraschka.com/p/understanding-reasoning-llms","s":"Sebastian Raschka","k":"Free","h":0.75,"c":0,"n":"How reasoning models are built: inference-time compute, RL, distillation, with DeepSeek-R1 as the case study.","sprintOnly":false},
+   {"t":"Why language models hallucinate","u":"https://openai.com/index/why-language-models-hallucinate/","s":"OpenAI","k":"Free","h":0.5,"c":1,"n":"2025 explainer: hallucinations come from pretraining on arbitrary facts and from evals that reward guessing over abstaining.","sprintOnly":false},
+   {"t":"Understanding and Coding the KV Cache in LLMs from Scratch","u":"https://magazine.sebastianraschka.com/p/coding-the-kv-cache-in-llms","s":"Sebastian Raschka","k":"Free","h":0.5,"c":0,"n":"Read the conceptual sections with the figures; the code is optional. Explains why prefill is expensive and decoding is cached.","sprintOnly":false},
+   {"t":"Context Rot: How Increasing Input Tokens Impacts LLM Performance","u":"https://www.trychroma.com/research/context-rot","s":"Chroma Research","k":"Free","h":0.5,"c":0,"n":"2025 study across 18 models: performance degrades as input length grows, even on simple tasks. Why a big context window is not free.","sprintOnly":false}
+  ],
+  "append_ex": [],
+  "sprint": {
+   "res": [3,12,13,14,15,16,17,18],
+   "ex": [0,1,2],
+   "xh": 3.5,
+   "proj": null,
+   "exit": [0,1,3]
+  },
+  "fixes": [],
+  "sprint_hours_some": 15,
+  "rationale": "Kept Karpathy's Deep Dive (3.5 h, verified 3 h 31 min) as the backbone: pretraining to RLHF to reasoning in one sitting. Replaced the long courses (Google MLCC, HF course, the from-scratch builds, the paid book) with short, visual, 2025-era pieces: 3Blue1Brown transformer/attention chapters, the DeepLearning.AI Alammar course, an interactive transformer for sampling, and focused reads on reasoning models, hallucination causes, KV cache and context rot. Three small hands-on exercises (NumPy softmax/cosine, cross-language tokenization, logprobs vs temperature); no project, since the sprint portfolio projects start in p3. Counted 9.25 h resources + 3.5 h exercises = 12.75 h raw, 14.7 h shown as 15."
+ },
+ {
+  "id": "p8",
+  "append_res": [
+   {"t":"Is Fine-Tuning Still Valuable?","u":"https://hamel.dev/blog/posts/fine_tuning_valuable.html","s":"Hamel Husain","k":"Free","h":0.25,"c":0,"n":"Short practitioner take on when fine-tuning pays off versus prompting and RAG.","sprintOnly":false},
+   {"t":"Fine-tuning LLMs Guide and LoRA Hyperparameters Guide","u":"https://unsloth.ai/docs/get-started/fine-tuning-llms-guide","s":"Unsloth","k":"Free","h":0.75,"c":1,"n":"Beginner guide: fine-tune vs RAG, LoRA vs QLoRA, data, hyperparameters, overfitting, saving for Ollama or vLLM; links the free Colab notebooks.","sprintOnly":true},
+   {"t":"LoRA Without Regret","u":"https://thinkingmachines.ai/blog/lora/","s":"Thinking Machines Lab (John Schulman et al.)","k":"Free","h":0.75,"c":0,"n":"2025 study of when LoRA matches full fine-tuning: apply it to all layers, use a ~10x higher learning rate, and keep datasets within adapter capacity.","sprintOnly":false},
+   {"t":"Ollama quickstart","u":"https://docs.ollama.com/quickstart","s":"Ollama docs","k":"Free","h":0.25,"c":1,"n":"Install, pull and run a model locally, then call its local API.","sprintOnly":true},
+   {"t":"vLLM quickstart","u":"https://docs.vllm.ai/en/latest/getting_started/quickstart/","s":"vLLM docs","k":"Free","h":0.5,"c":1,"n":"Offline batch inference and the OpenAI-compatible server; enough to explain continuous batching and paged attention.","sprintOnly":true}
+  ],
+  "append_ex": [],
+  "sprint": {
+   "res": [9,11,12,13,14,15],
+   "ex": [0,1],
+   "xh": 1.75,
+   "proj": {"h": 4.5, "a": [0,1,3]},
+   "exit": [0,1,2]
+  },
+  "fixes": [
+   {"res": 9, "field": "h", "value": 0.5, "why": "The model-optimization page is now a short eval-first overview (a few minutes' read); 0.5 h covers it with the linked SFT/DPO pages."},
+   {"res": 9, "field": "n", "value": "Eval-first workflow, and when SFT or DPO beats prompting. Note: OpenAI accepts new fine-tuning jobs from eligible existing customers only until 15 Dec 2026.", "why": "The page no longer covers reinforcement fine-tuning and now states that managed fine-tuning is winding down."}
+  ],
+  "sprint_hours_some": 10,
+  "rationale": "The sprint covers the decision (OpenAI eval-first guide and Hamel's post: prompt, then RAG, then fine-tune for format, style or cost), the method (Unsloth guide, plus LoRA Without Regret for why LoRA/QLoRA works), and serving (Ollama and vLLM quickstarts instead of the 2 h docs and the homepage). The long courses (HF, smol-course, Labonne, Chip Huyen chapters, post-training) stay in the full track. Two quick exercises (score three local models with Ollama; GPU memory math). A 4.5 h version of the project is the hands-on run: LoRA fine-tune on a free Colab with an Unsloth notebook, compare against the prompted frontier model with the p4 eval harness, serve via Ollama, and write it up honestly. The Hugging Face model card is dropped. Counted 3.0 h resources + 1.75 h exercises + 4.5 h project = 9.25 h raw, 10.6 h shown as 10."
+ }
+]

@@ -2,12 +2,13 @@
 import { FolderGit2, Hammer } from "lucide-react";
 import { useProgress } from "@/lib/progress";
 import { Card, ProgressBar, SectionTitle } from "@/components/ui";
-import { entryProgress, learningProjects, portfolioProjects } from "./data";
+import { entryProgress, projectsFor } from "./data";
 import { ProjectCard } from "./project-card";
 
 /** Portfolio stats from ticked acceptance criteria, as one card with dividers. */
 export function ProjectStats() {
   const s = useProgress();
+  const { portfolio: portfolioProjects } = projectsFor(s.prefs.track);
   const ps = portfolioProjects.map((e) => entryProgress(e, s));
   const complete = ps.filter((p) => p.status === "complete").length;
   const inProgress = ps.filter((p) => p.status === "in-progress").length;
@@ -44,6 +45,8 @@ export function ProjectStats() {
 }
 
 export function PortfolioGallery() {
+  const s = useProgress();
+  const { portfolio: portfolioProjects } = projectsFor(s.prefs.track);
   return (
     <section aria-labelledby="portfolio-title">
       <SectionTitle
@@ -61,6 +64,8 @@ export function PortfolioGallery() {
 }
 
 export function LearningProjects() {
+  const s = useProgress();
+  const { learning: learningProjects } = projectsFor(s.prefs.track);
   if (learningProjects.length === 0) return null;
   return (
     <section aria-labelledby="learning-projects-title">

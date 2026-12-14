@@ -1,7 +1,8 @@
 "use client";
 import { CalendarDays, Check, Clock, FolderGit2, Layers } from "lucide-react";
 import type { Track } from "@/data/types";
-import { TRACKS, courseHours, courseProject, planCourses } from "@/lib/curriculum";
+import { TRACKS, courseHours, planCourses } from "@/lib/curriculum";
+import { projectsFor } from "@/components/projects/data";
 import { progressActions, useProgress } from "@/lib/progress";
 import { cn } from "@/components/ui";
 import { useHydrated } from "./hooks";
@@ -12,7 +13,7 @@ const ORDER: Track[] = ["sprint", "full"];
 export function trackStats(track: Track, prefs: ReturnType<typeof useProgress>["prefs"]) {
   const list = planCourses({ ...prefs, track });
   const hours = list.reduce((a, c) => a + courseHours(c, prefs.bg, track).total, 0);
-  const projects = list.filter((c) => courseProject(c, track)).length;
+  const projects = projectsFor(track).portfolio.length;
   const weeks = hours / Math.max(1, prefs.hpw);
   return { hours, weeks, months: weeks / 4.345, projects, courses: list.length };
 }
@@ -61,10 +62,10 @@ export function TrackPicker({ className }: { className?: string }) {
                   <Clock size={15} aria-hidden /> {hydrated ? `${st.hours} h` : "…"}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <CalendarDays size={15} aria-hidden /> {hydrated ? `${Math.round(st.weeks)} weeks at ${s.prefs.hpw} h/week` : "…"}
+                  <CalendarDays size={15} aria-hidden /> {hydrated ? `${Math.ceil(st.weeks)} weeks at ${s.prefs.hpw} h/week` : "…"}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <FolderGit2 size={15} aria-hidden /> {st.projects} projects
+                  <FolderGit2 size={15} aria-hidden /> {st.projects} portfolio projects
                 </span>
               </span>
               <span className="mt-5 flex items-center justify-between border-t border-line pt-4">

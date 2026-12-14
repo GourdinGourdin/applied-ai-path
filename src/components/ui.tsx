@@ -38,7 +38,11 @@ const btnVariant = {
 };
 const btnSize = { sm: "h-9 px-3.5 text-sm", md: "h-11 px-5 text-[15px]", lg: "h-12 px-6 text-base" };
 
-/** Button or link styled as a button. Pass href for navigation; external opens in a new tab. */
+/**
+ * Button or link styled as a button. Pass href for navigation; external opens in a new tab.
+ * Its base class is inline-flex, so a `hidden` className loses: to hide it responsively, wrap it in
+ * <span className="hidden md:contents">.
+ */
 export function Button({ href, external, variant = "primary", size = "md", className, children, ...rest }: ButtonProps) {
   const cls = cn(btnBase, btnVariant[variant], btnSize[size], className);
   if (href && external)

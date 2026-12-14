@@ -48,7 +48,7 @@ function Section({
 export function StatsBand() {
   const stats = [
     { value: facts.courses, label: "courses, from setup to job offers" },
-    { value: `${fmt(facts.hours)} h`, label: "of guided work if you can code a little" },
+    { value: `${facts.sprintWeeks} weeks`, label: `for the sprint at ${DEFAULT_HPW} h a week; the full program is ${fmt(facts.hours)} h` },
     { value: facts.projects, label: "portfolio projects to show employers" },
     { value: facts.questions, label: "interview questions with model answers" },
     { value: facts.resources, label: `curated resources, ${facts.freeResources} of them free` },
@@ -278,8 +278,9 @@ export function FaqSection() {
       q: "How long does it take?",
       a: (
         <>
-          About {fmt(hoursByBg.some)} hours if you can already code a little, {fmt(hoursByBg.new)} if you&apos;re new to programming and {fmt(hoursByBg.dev)} if you&apos;re
-          already a developer. At {DEFAULT_HPW} hours a week that&apos;s roughly {facts.monthsAtDefault} months; at 25 hours, about {facts.monthsAt25}. Use the{" "}
+          Two tracks share the same courses. The 3-month sprint is about {fmt(facts.sprintHoursByBg.some)} hours if you can already code a little (
+          {fmt(facts.sprintHoursByBg.new)} if you&apos;re new to programming, {fmt(facts.sprintHoursByBg.dev)} if you&apos;re a developer): about {facts.sprintWeeks} weeks at{" "}
+          {DEFAULT_HPW} hours a week. The full program goes deeper: about {fmt(hoursByBg.some)} hours, roughly {facts.monthsAtDefault} months. Use the{" "}
           <Link href="/track" className={inlineLink}>
             track calculator
           </Link>{" "}

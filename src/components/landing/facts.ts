@@ -1,7 +1,7 @@
 // Key numbers for the marketing page, computed from the curriculum data (server-safe, no React).
 import { designPrompts, portfolio } from "@/data/content";
 import type { Background, Course } from "@/data/types";
-import { XP, allQuestions, courseHours, courseItems, courses } from "@/lib/curriculum";
+import { XP, allQuestions, courseHours, courseItems, courseProject, courses, inTrack } from "@/lib/curriculum";
 
 /** Background the headline numbers are quoted for. */
 export const FACT_BG: Background = "some";
@@ -10,6 +10,7 @@ export const DEFAULT_HPW = 15;
 
 const allResources = courses.flatMap((c) => c.res);
 const trackHours = (bg: Background) => courses.reduce((a, c) => a + courseHours(c, bg).total, 0);
+const sprintHours = (bg: Background) => courses.reduce((a, c) => a + courseHours(c, bg, "sprint").total, 0);
 const months = (hours: number, hpw: number) => Math.round(hours / hpw / 4.345);
 
 export const facts = {
@@ -19,25 +20,31 @@ export const facts = {
   monthsAtDefault: months(trackHours(FACT_BG), DEFAULT_HPW),
   monthsAt25: months(trackHours(FACT_BG), 25),
   projects: portfolio.length,
+  /** The 3-month sprint, quoted for "some" at the default pace. */
+  sprintHours: sprintHours(FACT_BG),
+  sprintHoursByBg: { new: sprintHours("new"), some: sprintHours("some"), dev: sprintHours("dev") },
+  sprintWeeks: Math.ceil(sprintHours(FACT_BG) / DEFAULT_HPW),
+  sprintProjects: courses.filter((c) => courseProject(c, "sprint") && portfolio.some((p) => p.courseId === c.id)).length,
   questions: allQuestions.length,
   designPrompts: designPrompts.length,
   resources: allResources.length,
   freeResources: allResources.filter((r) => r.k === "Free").length,
-  firstCourseHours: courseHours(courses[0], FACT_BG).total,
+  firstCourseHours: courseHours(courses[0], FACT_BG, "sprint").total,
 };
 
-export const hoursFor = (c: Course) => courseHours(c, FACT_BG).total;
+/** Hours on the default (sprint) track for the default background. */
+export const hoursFor = (c: Course) => courseHours(c, FACT_BG, "sprint").total;
 export const fmt = (n: number) => n.toLocaleString("en-US");
 
 /** Course 0 as it looks on day one, used by the product preview in the hero. */
 const first = courses[0];
-const firstItems = courseItems(first, FACT_BG).filter((i) => i.counted && !i.optional);
+const firstItems = courseItems(first, FACT_BG, "sprint").filter((i) => i.counted && !i.optional);
 export const preview = {
   course: first,
   totalItems: firstItems.length,
   /** The first core resources of course 0, with their real source and length. */
   nextUp: first.res
-    .filter((r) => r.c === 1)
+    .filter((_r, i) => inTrack(first, "resource", i, "sprint"))
     .slice(0, 3)
     .map((r) => ({ title: r.t, source: r.s, minutes: Math.round(r.h * 60), xp: XP.resource })),
 };

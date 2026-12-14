@@ -1,0 +1,49 @@
+[
+ {
+  "id": "p5",
+  "append_res": [
+   {"t":"RAG cookbook: basic RAG to reranking, with retrieval evals","u":"https://github.com/anthropics/claude-cookbooks/blob/main/capabilities/retrieval_augmented_generation/guide.ipynb","s":"Anthropic cookbook","k":"Free","h":2,"c":0,"n":"Runnable notebook: builds a RAG baseline, scores it with precision, recall, F1, MRR@k and end-to-end accuracy, then measures summary indexing and LLM reranking.","sprintOnly":false},
+   {"t":"Contextual retrieval cookbook: contextual embeddings, BM25 hybrid and reranking","u":"https://github.com/anthropics/claude-cookbooks/blob/main/capabilities/contextual-embeddings/guide.ipynb","s":"Anthropic cookbook","k":"Free","h":1.5,"c":0,"n":"Hands-on companion to the Contextual Retrieval post. Uses prompt caching to keep indexing cheap. You can swap its Elasticsearch BM25 for rank_bm25.","sprintOnly":false},
+   {"t":"Hybrid search explained","u":"https://weaviate.io/blog/hybrid-search-explained","s":"Weaviate","k":"Free","h":0.5,"c":0,"n":"BM25 plus vector search, and how reciprocal rank fusion and score fusion merge them, with a worked example (Jan 2025).","sprintOnly":false},
+   {"t":"Rerankers and two-stage retrieval","u":"https://www.pinecone.io/learn/series/rag/rerankers/","s":"Pinecone","k":"Free","h":0.5,"c":0,"n":"Why a cross-encoder reranker after a fast first-stage retriever raises precision, and what it costs in latency.","sprintOnly":false},
+   {"t":"Evaluation measures in information retrieval","u":"https://www.pinecone.io/learn/offline-evaluation/","s":"Pinecone","k":"Free","h":0.5,"c":0,"n":"Recall@k, MRR, MAP and nDCG explained with worked examples and code.","sprintOnly":false},
+   {"t":"Evaluating chunking strategies for retrieval","u":"https://www.trychroma.com/research/evaluating-chunking","s":"Chroma research","k":"Free","h":0.5,"c":0,"n":"Measured comparison of chunkers and chunk sizes by token-level recall and precision. Good model for your own chunking ablation.","sprintOnly":false},
+   {"t":"Citations","u":"https://platform.claude.com/docs/en/build-with-claude/citations","s":"Claude docs","k":"Free","h":0.5,"c":0,"n":"API-level citations that point to the exact source passages, so answers can link to their evidence.","sprintOnly":false},
+   {"t":"Stop Saying RAG Is Dead (series)","u":"https://hamel.dev/notes/llm/rag/not_dead.html","s":"Hamel Husain and Ben Clavié","k":"Free","h":1.5,"c":0,"n":"Annotated talk notes from 2025. Read part 1 (retrieval, not naive RAG), part 2 (modern IR evals) and part 6 (context rot: when retrieval beats a long context). The other parts are optional.","sprintOnly":false}
+  ],
+  "append_ex": [
+   {"t":"RAG versus long context: answer 20 questions from your corpus twice, once with your RAG pipeline and once with the whole corpus (or as much as fits) in the prompt. Compare accuracy, cost per answer and latency, and write down when each approach wins.","sprintOnly":false}
+  ],
+  "sprint": {
+   "res": [1, 6, 13, 14, 15, 16, 17, 18, 19, 20],
+   "ex": [0, 1, 5],
+   "xh": 5,
+   "proj": {"h": 8, "a": [1, 2, 3, 4]},
+   "exit": [0, 1, 2]
+  },
+  "fixes": [
+   {"res": 10, "field": "h", "value": 30, "why": "The Coursera page states '3 weeks at 10 hours a week' (5 modules of about 6-7 h each), not 15 h. The resource is optional (c:0), so counted hours do not change."}
+  ],
+  "sprint_hours_some": 25,
+  "rationale": "The 25 h LLM Zoomcamp is replaced by short, measured sources: the Contextual Retrieval post plus two runnable Anthropic cookbooks (retrieval metrics including MRR, LLM reranking, and contextual BM25 hybrid search). Focused articles cover hybrid search with RRF, rerankers, IR metrics (recall@k, MRR, nDCG), chunking ablations and citations. The Hamel/Clavié notes cover modern IR evals and context rot, and a new RAG-versus-long-context exercise backs them up. Exercises are BM25 + dense + RRF from scratch, a chunking ablation and the long-context comparison. The Ask-the-Docs project keeps hybrid search with reranking, citations with 'I don't know', the recall@k/MRR/faithfulness eval and the ablation table. It drops incremental ingestion and the deployed streaming UI. Counted hours: 9.5 learn + 5 exercises + 8 project = 22.5 raw, 25 h shown."
+ },
+ {
+  "id": "p6",
+  "append_res": [
+   {"t":"Tutorial: Build a tool-using agent","u":"https://platform.claude.com/docs/en/agents-and-tools/tool-use/build-a-tool-using-agent","s":"Claude docs","k":"Free","h":1,"c":0,"n":"Five runnable steps: one tool call, a hand-written agent loop, parallel tool calls, errors returned with is_error, and then the SDK tool runner.","sprintOnly":false},
+   {"t":"Demystifying evals for AI agents","u":"https://www.anthropic.com/research/demystifying-evals-for-ai-agents","s":"Anthropic","k":"Free","h":1,"c":1,"n":"How to grade agent transcripts and outcomes, capability versus regression evals, and pass@k versus pass^k (Jan 2026). Fills the agent-evals topic, which had no core resource.","sprintOnly":false},
+   {"t":"MCP docs: architecture, then build a server and a client","u":"https://modelcontextprotocol.io/docs/learn/architecture","s":"MCP project","k":"Free","h":2.5,"c":1,"n":"Read the architecture overview (hosts, clients, servers; tools, resources, prompts; transports), then do the 'Build an MCP server' and 'Build an MCP client' tutorials in Python.","sprintOnly":true}
+  ],
+  "append_ex": [],
+  "sprint": {
+   "res": [0, 1, 2, 8, 10, 18, 19, 20],
+   "ex": [0, 3],
+   "xh": 5,
+   "proj": {"h": 8, "a": [0, 1, 3, 4]},
+   "exit": [0, 2, 3]
+  },
+  "fixes": [],
+  "sprint_hours_some": 25,
+  "rationale": "The sprint keeps Anthropic's core engineering posts: Building effective agents (workflow vs agent patterns), context engineering and writing tools for agents. It adds the official tool-use tutorial, which builds the agent loop by hand, and the Jan 2026 agent-evals post. MCP is covered by a 2.5 h path through the official docs (architecture, then the server and client tutorials) instead of the 5 h Academy and 4 h full docs. Guardrails come from OpenAI's practical guide and the lethal trifecta. The 20 h Hugging Face course, the Agent SDK docs and the multi-agent/harness posts stay in the full track. Exercises: an agent loop from scratch, and a prompt-injection attack and defence. The project is scaled to 8 h: tools through your own MCP server, budgets and human approval, an eval set, and a failure-mode write-up (tracing is left to p7). Counted hours: 9.5 learn + 5 exercises + 8 project = 22.5 raw, 25 h shown."
+ }
+]
