@@ -3,7 +3,7 @@ import { CalendarDays, Check, CircleCheck, Clock, ListOrdered } from "lucide-rea
 import type { Course } from "@/data/types";
 import { courseNumber } from "@/data/courses";
 import { courseHours, courseProgress, courses, currentCourse, fmtDate, timeline, type TimelineRow } from "@/lib/curriculum";
-import { useProgress } from "@/lib/progress";
+import { useProgress, type ProgressState } from "@/lib/progress";
 import { CourseIcon } from "@/components/course-icon";
 import { Button, Pill, ProgressBar, SectionTitle, cn } from "@/components/ui";
 import { useHydrated } from "./hooks";
@@ -38,6 +38,7 @@ export function TrackPath() {
         {courses.map((c, i) => (
           <PathItem
             key={c.id}
+            s={s}
             course={c}
             last={i === courses.length - 1}
             hydrated={hydrated}
@@ -52,6 +53,7 @@ export function TrackPath() {
 }
 
 function PathItem({
+  s,
   course: c,
   last,
   hydrated,
@@ -59,6 +61,7 @@ function PathItem({
   isCurrent,
   row,
 }: {
+  s: ProgressState;
   course: Course;
   last: boolean;
   hydrated: boolean;
@@ -66,7 +69,6 @@ function PathItem({
   isCurrent: boolean;
   row?: TimelineRow;
 }) {
-  const s = useProgress();
   const p = courseProgress(c, s);
   const hours = courseHours(c, s.prefs.bg, s.prefs.track).total;
   const n = nn(courseNumber(c));

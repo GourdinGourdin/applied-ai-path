@@ -11,7 +11,8 @@ import { costAssumptions } from "@/data/content";
 
 export const metadata: Metadata = {
   title: "System design",
-  description: "A 45-minute framework for GenAI system design interviews, a timed mock interview, practice prompts and an interactive LLM cost estimate.",
+  description: `A ${TOTAL_MIN}-minute framework for GenAI system design interviews, a timed mock interview, practice prompts and an interactive LLM cost estimate.`,
+  alternates: { canonical: "/system-design" },
 };
 
 export default function SystemDesignPage() {

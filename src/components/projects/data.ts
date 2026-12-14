@@ -40,17 +40,23 @@ export const learningProjects: ProjectEntry[] = courses
   .filter((c) => c.proj && !covered.has(c.id))
   .map((c) => ({ key: c.id, name: c.proj!.t, blurb: c.proj!.d, stack: [], parts: [c], portfolio: false }));
 
+const keepForSprint = (e: ProjectEntry) => {
+  const parts = e.parts.filter((c) => courseProject(c, "sprint"));
+  return parts.length ? { ...e, parts, blurb: e.sprintBlurb ?? e.blurb } : null;
+};
+
+// Static data, so each track's lists are built once and keep stable identities across renders.
+const byTrack: Record<Track, { portfolio: ProjectEntry[]; learning: ProjectEntry[] }> = {
+  full: { portfolio: portfolioProjects, learning: learningProjects },
+  sprint: {
+    portfolio: portfolioProjects.map(keepForSprint).filter((e): e is ProjectEntry => Boolean(e)),
+    learning: learningProjects.map(keepForSprint).filter((e): e is ProjectEntry => Boolean(e)),
+  },
+};
+
 /** Portfolio and learning projects for a track: the sprint keeps only the projects its courses still build. */
 export function projectsFor(track: Track) {
-  if (track === "full") return { portfolio: portfolioProjects, learning: learningProjects };
-  const keep = (e: ProjectEntry) => {
-    const parts = e.parts.filter((c) => courseProject(c, "sprint"));
-    return parts.length ? { ...e, parts, blurb: e.sprintBlurb ?? e.blurb } : null;
-  };
-  return {
-    portfolio: portfolioProjects.map(keep).filter((e): e is ProjectEntry => Boolean(e)),
-    learning: learningProjects.map(keep).filter((e): e is ProjectEntry => Boolean(e)),
-  };
+  return byTrack[track];
 }
 
 export const criteriaIds = (e: ProjectEntry, track: Track = "full") =>

@@ -14,14 +14,14 @@ It's laid out like an online course platform (see `DESIGN.md` for the design sys
 | Courses | `/courses`, `/courses/[slug]` | Catalog with search and filters; 11 courses, each with concepts, curated resources, exercises, a project and a self-test |
 | Interview practice | `/practice` | 50-question flashcard deck with keyboard shortcuts, interview loop, take-home briefs |
 | System design | `/system-design` | 45-minute framework, mock-interview timer, 12 prompts, interactive LLM cost calculator |
-| Projects | `/projects` | The portfolio for your track (4 sprint projects, 8 on the full program), with acceptance checklists |
+| Projects | `/projects` | The portfolio for your track (8 projects; the sprint keeps the essential criteria of each), with acceptance checklists |
 | Resources | `/resources` | Free/low-cost/premium programs, budget, a searchable library of every resource, reading list |
 
 ## Two tracks
 
 | Track | Hours ("can code a bit") | At 15 h/week | What it is |
 | --- | --- | --- | --- |
-| **3-month sprint** (default) | ~185 h (235 h new to coding, 170 h developer) | ~13 weeks | A curated cut of every course: the best short resources, 2–3 exercises, 4 portfolio projects |
+| **3-month sprint** (default) | ~185 h (235 h new to coding, 170 h developer) | ~13 weeks | A curated cut of every course: the best short resources, 2–3 exercises, 8 scaled-down portfolio projects |
 | **Full program** | ~820 h | ~55 weeks | Every resource, exercise and project, for depth |
 
 Both tracks use the same 11 courses and item ids, so ticks carry over when you switch on the Career track page. **Hours** for each course are the counted resources' hours plus the exercises and project, plus a 15% buffer, adjusted to your background.
@@ -36,6 +36,12 @@ npm run dev
 ```
 
 Then open http://localhost:3000.
+
+Run the tests (Node's built-in test runner, no extra dependencies):
+
+```bash
+npm test
+```
 
 ## Edit the curriculum
 

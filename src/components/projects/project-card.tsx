@@ -22,7 +22,9 @@ const statusMeta: Record<ProjectStatus, { label: string; icon: typeof CircleChec
 export function ProjectCard({ entry, index }: { entry: ProjectEntry; index: number }) {
   const s = useProgress();
   const [open, setOpen] = useState(false);
-  const panelId = useId();
+  const uid = useId();
+  const panelId = `${uid}-criteria`;
+  const titleId = `${uid}-title`;
   const p = entryProgress(entry, s);
   const st = statusMeta[p.status];
   const StatusIcon = st.icon;
@@ -32,7 +34,7 @@ export function ProjectCard({ entry, index }: { entry: ProjectEntry; index: numb
   const courseLabel = entry.parts.length > 1 ? `Courses ${entry.parts.map((c) => nn(courseNumber(c))).join(" + ")}` : `Course ${nn(courseNumber(lead))}`;
 
   return (
-    <article className="flex flex-col rounded-lg border border-line bg-surface shadow-card transition-[border-color,box-shadow] hover:border-line-strong">
+    <article aria-labelledby={titleId} className="flex flex-col rounded-lg border border-line bg-surface shadow-card transition-[border-color,box-shadow] hover:border-line-strong">
       <div className="flex flex-1 flex-col p-5 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div className="eyebrow">
@@ -40,7 +42,9 @@ export function ProjectCard({ entry, index }: { entry: ProjectEntry; index: numb
           </div>
           <CourseIcon course={lead} size={36} className="-mt-1" />
         </div>
-        <h3 className="-mt-1 text-lg leading-snug font-bold tracking-tight">{entry.name}</h3>
+        <h3 id={titleId} className="-mt-1 text-lg leading-snug font-bold tracking-tight">
+          {entry.name}
+        </h3>
         {postponed && (
           <Pill tone="outline" className="mt-2 self-start">
             <CirclePause size={13} aria-hidden /> Postponed on fast track
@@ -77,10 +81,18 @@ export function ProjectCard({ entry, index }: { entry: ProjectEntry; index: numb
       </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line px-5 py-3 sm:px-6">
+        {/* The bar has no accessible name, so it is hidden and the count is spelled out instead. */}
         <div className="flex min-w-36 flex-1 items-center gap-3">
-          <ProgressBar value={p.pct} color={p.status === "complete" ? "var(--ok)" : undefined} height={6} className="flex-1" />
+          <div aria-hidden className="flex-1">
+            <ProgressBar value={p.pct} color={p.status === "complete" ? "var(--ok)" : undefined} height={6} />
+          </div>
           <span className="text-[13px] font-semibold tabular-nums">
-            {p.ticked}/{p.total}
+            <span aria-hidden>
+              {p.ticked}/{p.total}
+            </span>
+            <span className="sr-only">
+              {p.ticked} of {p.total} criteria met
+            </span>
           </span>
         </div>
         <Pill tone={st.tone}>
@@ -95,6 +107,7 @@ export function ProjectCard({ entry, index }: { entry: ProjectEntry; index: numb
           className="inline-flex h-10 items-center gap-1.5 rounded-md border border-line-strong px-3 text-sm font-semibold hover:bg-surface-2"
         >
           {open ? "Hide checklist" : "Show checklist"}
+          <span className="sr-only"> for {entry.name}</span>
           <ChevronDown size={16} aria-hidden className={cn("shrink-0 transition-transform", open && "rotate-180")} />
         </button>
       </div>

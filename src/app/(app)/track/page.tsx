@@ -10,6 +10,7 @@ import { TrackPicker } from "@/components/track/track-picker";
 export const metadata: Metadata = {
   title: "Applied AI Engineer career track",
   description: "Your plan to become an applied AI engineer: pace, timeline, projected finish date and every course in order.",
+  alternates: { canonical: "/track" },
 };
 
 export default function TrackPage() {

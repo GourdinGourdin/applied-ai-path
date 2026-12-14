@@ -15,7 +15,7 @@ export function PlanCard({ s }: { s: ProgressState }) {
   const pct = total ? done / total : 0;
 
   const rows = [
-    { icon: CalendarDays, label: "Projected finish", value: fmtDate(plan.end) },
+    { icon: CalendarDays, label: "Projected finish", value: finished === list.length ? "Track complete" : fmtDate(plan.end) },
     { icon: Clock, label: "Pace", value: `${s.prefs.hpw} h a week · ${fmtNum(Math.round(plan.totalHours))} h total` },
     { icon: GraduationCap, label: "Courses completed", value: `${finished} of ${list.length}` },
   ];
@@ -33,8 +33,10 @@ export function PlanCard({ s }: { s: ProgressState }) {
       <dl className="mt-3 divide-y divide-line">
         {rows.map((r) => (
           <div key={r.label} className="flex items-start gap-3 py-2.5">
-            <r.icon size={16} className="mt-0.5 shrink-0 text-muted" aria-hidden />
-            <dt className="text-sm text-muted">{r.label}</dt>
+            <dt className="flex shrink-0 items-center gap-3 text-sm text-muted">
+              <r.icon size={16} className="shrink-0" aria-hidden />
+              {r.label}
+            </dt>
             <dd className="ml-auto text-right text-sm font-semibold tabular-nums">{r.value}</dd>
           </div>
         ))}

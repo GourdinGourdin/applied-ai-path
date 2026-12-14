@@ -118,6 +118,8 @@ export function Flashcards({ initialCategory = ALL }: { initialCategory?: string
     setRevealed(false);
     if (finished) setFinished(false);
     else if (index > 0) setIndex(index - 1);
+    // The control that was pressed disappears (summary) or becomes disabled (first card), so keep focus in the deck.
+    if (finished || index <= 1) focusStage();
   }
 
   function rate(r: Rating) {
@@ -131,9 +133,11 @@ export function Flashcards({ initialCategory = ALL }: { initialCategory?: string
   }
 
   const onKey = useEffectEvent((e: KeyboardEvent) => {
-    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
     const t = e.target instanceof HTMLElement ? e.target : null;
-    if (t?.closest("input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='dialog']")) return;
+    if (t?.closest("input, textarea, select, [contenteditable]:not([contenteditable='false']), [role='dialog'], dialog")) return;
+    // A modal (such as the mobile menu) covers the deck even when focus has fallen back to the body.
+    if (document.querySelector("[aria-modal='true'], dialog[open]")) return;
     const inside = Boolean(t && rootRef.current?.contains(t));
     const onControl = Boolean(t?.closest("button, a[href], summary, [role='switch'], [role='button']"));
     // Outside the deck, only react when nothing interactive has focus and the card is on screen.
@@ -208,7 +212,14 @@ export function Flashcards({ initialCategory = ALL }: { initialCategory?: string
               <Shuffle size={16} aria-hidden /> Shuffle
             </button>
             {shuffled && (
-              <button type="button" className={toolBtn} onClick={() => rebuild({ shuffled: false })}>
+              <button
+                type="button"
+                className={toolBtn}
+                onClick={() => {
+                  rebuild({ shuffled: false });
+                  focusStage();
+                }}
+              >
                 <ListOrdered size={16} aria-hidden /> In order
               </button>
             )}
@@ -219,14 +230,29 @@ export function Flashcards({ initialCategory = ALL }: { initialCategory?: string
         <div ref={stageRef} tabIndex={-1} role="group" aria-label="Flashcard" className="overflow-hidden rounded-lg border border-line bg-surface shadow-card">
           {!deck.length ? (
             <div className="grid place-items-center px-6 py-14 text-center">
-              <span className="grid size-11 place-items-center rounded-md bg-ok-soft text-ok">
-                <Check size={22} aria-hidden />
-              </span>
-              <h3 className="mt-4 text-lg font-bold tracking-tight">Nothing left to review here</h3>
-              <p className="mt-1 max-w-sm text-[15px] text-muted">You have mastered every question in {cat === ALL ? "the bank" : cat}. Turn off the filter to practice them all again.</p>
-              <Button className="mt-5" onClick={() => rebuild({ onlyPending: false })}>
-                Show all questions
-              </Button>
+              {onlyPending ? (
+                <>
+                  <span className="grid size-11 place-items-center rounded-md bg-ok-soft text-ok">
+                    <Check size={22} aria-hidden />
+                  </span>
+                  <h3 className="mt-4 text-lg font-bold tracking-tight">Nothing left to review here</h3>
+                  <p className="mt-1 max-w-sm text-[15px] text-muted">You have mastered every question in {cat === ALL ? "the bank" : cat}. Turn off the filter to practice them all again.</p>
+                  <Button
+                    className="mt-5"
+                    onClick={() => {
+                      rebuild({ onlyPending: false });
+                      focusStage();
+                    }}
+                  >
+                    Show all questions
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <h3 className="text-lg font-bold tracking-tight">No questions in this category yet</h3>
+                  <p className="mt-1 max-w-sm text-[15px] text-muted">Pick another category above.</p>
+                </>
+              )}
             </div>
           ) : finished ? (
             <div className="px-5 py-10 text-center sm:px-8 sm:py-12">

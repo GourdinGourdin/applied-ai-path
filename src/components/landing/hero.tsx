@@ -2,6 +2,7 @@ import { ArrowRight, BookOpen, Check, Clock, FolderGit2, LayoutDashboard, Messag
 import { LogoMark } from "@/components/app-shell";
 import { CourseIcon } from "@/components/course-icon";
 import { Button, ProgressBar, cn } from "@/components/ui";
+import { courseNumber } from "@/data/courses";
 import { courses } from "@/lib/curriculum";
 import { facts, fmt, hoursFor, preview } from "./facts";
 
@@ -17,7 +18,7 @@ export function Hero() {
             Become an <span className="text-accent">applied AI engineer</span>, one project at a time.
           </h1>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink-muted">
-            A project-based path from Python to job offers in about three months. Learn from hand-picked resources, practice with short exercises, ship {facts.sprintProjects} portfolio
+            A project-based path from Python to job offers in about {facts.sprintMonths} months. Learn from hand-picked resources, practice with short exercises, ship {facts.sprintProjects} portfolio
             projects and rehearse every interview round. Want depth? The full program goes further.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -44,6 +45,7 @@ export function Hero() {
   );
 }
 
+const pad2 = (n: number) => String(n).padStart(2, "0");
 const sideIcons = [LayoutDashboard, Route, BookOpen, MessageSquare, FolderGit2];
 const tabs = ["Home", "Learn", "Practice", "Build"];
 
@@ -96,7 +98,7 @@ function ProductPreview() {
               <div className="flex items-start gap-3">
                 <CourseIcon course={course} size={36} />
                 <div className="min-w-0 flex-1">
-                  <div className="eyebrow !text-[10px] !leading-3 !text-ink-muted">Continue learning · Course 00</div>
+                  <div className="eyebrow !text-[10px] !leading-3 !text-ink-muted">Continue learning · Course {pad2(courseNumber(course))}</div>
                   <div className="mt-1 truncate text-[15px] font-bold tracking-tight">{course.t}</div>
                   <div className="mt-1 flex items-center gap-3 text-[11px] text-ink-muted">
                     <span className="inline-flex items-center gap-1">
@@ -139,10 +141,10 @@ function ProductPreview() {
             </div>
 
             <div className="hidden grid-cols-2 gap-3 min-[400px]:grid">
-              {next.map((c, i) => (
+              {next.map((c) => (
                 <div key={c.id} className="min-w-0 rounded-lg border border-line bg-surface p-3">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="eyebrow !text-[10px] !leading-3">Course {String(i + 1).padStart(2, "0")}</span>
+                    <span className="eyebrow !text-[10px] !leading-3">Course {pad2(courseNumber(c))}</span>
                     <CourseIcon course={c} size={22} />
                   </div>
                   <div className="mt-1 truncate text-[12px] font-bold">{c.s}</div>

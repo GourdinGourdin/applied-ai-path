@@ -11,6 +11,7 @@ import { BootcampVerdict } from "@/components/resources/verdict";
 export const metadata: Metadata = {
   title: "Resources",
   description: "Every resource in the Applied AI Engineer track, the programs worth paying for, a realistic budget and where to keep up.",
+  alternates: { canonical: "/resources" },
 };
 
 const sections = [

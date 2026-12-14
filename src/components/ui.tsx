@@ -45,15 +45,23 @@ const btnSize = { sm: "h-9 px-3.5 text-sm", md: "h-11 px-5 text-[15px]", lg: "h-
  */
 export function Button({ href, external, variant = "primary", size = "md", className, children, ...rest }: ButtonProps) {
   const cls = cn(btnBase, btnVariant[variant], btnSize[size], className);
+  // A link can't be disabled, so a disabled one loses its href: no longer focusable or clickable.
+  if (href && rest.disabled)
+    return (
+      <a role="link" aria-disabled="true" className={cn(cls, "pointer-events-none opacity-50")} aria-label={rest["aria-label"]}>
+        {children}
+      </a>
+    );
   if (href && external)
     return (
-      <a href={href} target="_blank" rel="noopener noreferrer" className={cls} aria-label={rest["aria-label"]}>
+      <a href={href} target="_blank" rel="noopener noreferrer" onClick={rest.onClick} className={cls} aria-label={rest["aria-label"]}>
         {children}
+        <span className="sr-only"> (opens in a new tab)</span>
       </a>
     );
   if (href)
     return (
-      <Link href={href} className={cls} aria-label={rest["aria-label"]}>
+      <Link href={href} onClick={rest.onClick} className={cls} aria-label={rest["aria-label"]}>
         {children}
       </Link>
     );
@@ -78,14 +86,15 @@ export function Eyebrow({ children, className }: { children: ReactNode; classNam
   return <div className={cn("eyebrow", className)}>{children}</div>;
 }
 
-/** Horizontal progress bar. value is 0..1. Defaults to the accent colour. */
-export function ProgressBar({ value, color, className, height = 8, track }: { value: number; color?: string; className?: string; height?: number; track?: string }) {
+/** Horizontal progress bar. value is 0..1. Defaults to the accent colour. label is its screen-reader name, e.g. "Course progress". */
+export function ProgressBar({ value, color, className, height = 8, track, label = "Progress" }: { value: number; color?: string; className?: string; height?: number; track?: string; label?: string }) {
   const v = Math.max(0, Math.min(1, value || 0));
   return (
     <div
       className={cn("w-full overflow-hidden rounded-full", className)}
       style={{ height, background: track ?? "var(--surface-3)" }}
       role="progressbar"
+      aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(v * 100)}
@@ -95,14 +104,27 @@ export function ProgressBar({ value, color, className, height = 8, track }: { va
   );
 }
 
-/** Circular progress. value is 0..1; children render in the middle. */
-export function ProgressRing({ value, size = 48, stroke = 5, color, track, children, className }: { value: number; size?: number; stroke?: number; color?: string; track?: string; children?: ReactNode; className?: string }) {
+/**
+ * Circular progress. value is 0..1; children render in the middle and stay readable.
+ * Without a label the ring is decorative (the children carry the value); with one it is a named progressbar.
+ */
+export function ProgressRing({ value, size = 48, stroke = 5, color, track, children, className, label }: { value: number; size?: number; stroke?: number; color?: string; track?: string; children?: ReactNode; className?: string; label?: string }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(1, value || 0));
   return (
     <div className={cn("relative inline-grid place-items-center", className)} style={{ width: size, height: size }}>
-      <svg width={size} height={size} className="-rotate-90" aria-hidden>
+      <svg
+        width={size}
+        height={size}
+        className="-rotate-90"
+        role={label ? "progressbar" : undefined}
+        aria-label={label}
+        aria-valuemin={label ? 0 : undefined}
+        aria-valuemax={label ? 100 : undefined}
+        aria-valuenow={label ? Math.round(v * 100) : undefined}
+        aria-hidden={label ? undefined : true}
+      >
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track ?? "var(--surface-3)"} strokeWidth={stroke} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color ?? "var(--accent)"} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - v)} className="transition-[stroke-dashoffset] duration-500" />
       </svg>
@@ -183,23 +205,6 @@ export function PageHero({ eyebrow, title, tag, children, actions, art, classNam
   );
 }
 
-/** Plain page header (for pages that don't use a PageHero). */
-export function PageHeader({ kicker, title, subtitle, actions, children }: { kicker?: ReactNode; title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; children?: ReactNode }) {
-  return (
-    <header className="mb-8">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0 max-w-3xl">
-          {kicker && <div className="eyebrow mb-2">{kicker}</div>}
-          <h1 className="text-3xl font-bold leading-tight tracking-tight sm:text-[34px]">{title}</h1>
-          {subtitle && <p className="mt-2 text-base text-muted sm:text-lg">{subtitle}</p>}
-        </div>
-        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
-      </div>
-      {children}
-    </header>
-  );
-}
-
 /** Section heading with optional icon and right-aligned action ("See all"). */
 export function SectionTitle({ title, subtitle, action, icon, className }: { title: ReactNode; subtitle?: ReactNode; action?: ReactNode; icon?: ReactNode; className?: string }) {
   return (
@@ -222,6 +227,7 @@ export function TextLink({ href, children, className, external }: { href: string
   return external ? (
     <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
       {children}
+      <span className="sr-only"> (opens in a new tab)</span>
     </a>
   ) : (
     <Link href={href} className={cls}>

@@ -52,7 +52,9 @@ export function CourseCard({ course, className, compact }: { course: Course; cla
               </span>
             ) : (
               <>
-                <ProgressBar value={p.pct} className="flex-1" />
+                <span className="flex-1" aria-hidden>
+                  <ProgressBar value={p.pct} />
+                </span>
                 <span className="text-sm font-semibold tabular-nums">{Math.round(p.pct * 100)}%</span>
               </>
             )}

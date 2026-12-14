@@ -22,7 +22,8 @@ export function TrackHero() {
   const s = useProgress();
   const hydrated = useHydrated();
   const cur = currentCourse(s);
-  const anyStarted = courses.some((c) => courseProgress(c, s).started);
+  // Same wording as the dashboard's continue card: "Continue" only once the current course itself has a tick.
+  const started = cur ? courseProgress(cur, s).started : false;
 
   let action;
   if (!hydrated) action = <span aria-hidden className="inline-block h-11 w-52 rounded-md bg-ink-2" />;
@@ -34,8 +35,8 @@ export function TrackHero() {
     );
   else
     action = (
-      <Button href={`/courses/${cur.slug}`} aria-label={`${anyStarted ? "Continue" : "Start"} course ${nn(courseNumber(cur))}: ${cur.t}`}>
-        {anyStarted ? "Continue" : "Start"} course {nn(courseNumber(cur))}
+      <Button href={`/courses/${cur.slug}`} aria-label={`${started ? "Continue" : "Start"} course ${nn(courseNumber(cur))}: ${cur.t}`}>
+        {started ? "Continue" : "Start"} course {nn(courseNumber(cur))}
         <ArrowRight size={18} aria-hidden />
       </Button>
     );

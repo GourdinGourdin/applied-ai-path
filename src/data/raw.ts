@@ -1,5 +1,5 @@
 // Curriculum content, extracted from the original roadmap page.
-// Item ids are index-based (e.g. "p5-r3" = phase 5, resource 3): keep array order stable,
+// Item ids are index-based (e.g. "p5-r3" = course 5, resource 3): keep array order stable,
 // or saved progress will point at the wrong items.
 import type { Course, Question, QuestionGroup } from "./types";
 
@@ -7,7 +7,7 @@ export const rawCourses: Omit<Course, "slug" | "level" | "color" | "icon" | "sum
 
 {id:"p0",s:"Orient and set up",t:"Orient and set up",
 goal:"Understand the job you're training for, set up your machine and API accounts, and start a public learning log.",
-why:"Most people stall because the target is vague. This week makes it concrete, and the setup removes friction from every later phase.",
+why:"Most people stall because the target is vague. This week makes it concrete, and the setup removes friction from every later course.",
 topics:["What an applied AI engineer builds day to day: features and products on top of foundation models","How the role differs from ML engineer, data scientist and research engineer","Python 3.12+ managed with uv, an editor (VS Code or Cursor), git and a GitHub account","API keys and hard spending limits for Claude, OpenAI and Gemini","Using AI coding assistants as a tutor without skipping the learning"],
 res:[
 {t:"The Rise of the AI Engineer",u:"https://www.latent.space/p/ai-engineer",s:"swyx, Latent Space",k:"Free",h:0.5,c:1,n:"The essay that named the role."},
@@ -55,7 +55,7 @@ res:[
 {t:"Let's build GPT: from scratch, in code",u:"https://www.youtube.com/watch?v=kCc8FmEb1nY",s:"Andrej Karpathy",k:"Free",h:8,c:1,n:"Two hours of video; code along, which takes longer."},
 {t:"Let's build the GPT tokenizer",u:"https://www.youtube.com/watch?v=zduSFxRajkE",s:"Andrej Karpathy",k:"Free",h:4,c:1},
 {t:"The Illustrated Transformer",u:"https://jalammar.github.io/illustrated-transformer/",s:"Jay Alammar",k:"Free",h:1.5,c:1},
-{t:"Hands-On Large Language Models",u:"https://www.llm-book.com/",s:"Alammar & Grootendorst, O'Reilly",k:"Paid",h:10,c:1,n:"Chapters 1–5 now; chapter 8 again in the RAG phase. Clearest diagrams in print."},
+{t:"Hands-On Large Language Models",u:"https://www.llm-book.com/",s:"Alammar & Grootendorst, O'Reilly",k:"Paid",h:10,c:1,n:"Chapters 1–5 now; chapter 8 again in the RAG course. Clearest diagrams in print."},
 {t:"Hugging Face LLM Course, chapters 1–3",u:"https://huggingface.co/learn/llm-course",s:"Hugging Face",k:"Free",h:6,c:1},
 {t:"Neural Networks: Zero to Hero",u:"https://karpathy.ai/zero-to-hero.html",s:"Andrej Karpathy",k:"Free",h:30,c:0,n:"Optional deep path: backprop by hand up to GPT."},
 {t:"Build a Large Language Model (From Scratch)",u:"https://www.manning.com/books/build-a-large-language-model-from-scratch",s:"Sebastian Raschka, Manning",k:"Paid",h:40,c:0,n:"Optional. Pretraining and fine-tuning a GPT in PyTorch."},
@@ -83,13 +83,13 @@ res:[
 {t:"ChatGPT Prompt Engineering for Developers",u:"https://www.deeplearning.ai/courses/chatgpt-prompt-eng",s:"DeepLearning.AI with OpenAI",k:"Free",h:1.5,c:0,n:"Optional, older but a quick first pass."}],
 xh:10,
 ex:["Run the same summarize-and-classify task on Claude, GPT and Gemini; log latency, tokens and cost","Build a streaming chat endpoint in FastAPI with a minimal HTML front end","Extract fields from 20 messy invoices, receipts or CVs into Pydantic models, with validation and retry","Measure prompt-caching savings on a long system prompt"],
-proj:{t:"DocParse",h:20,d:"A document-to-JSON service: upload a PDF or image, get typed JSON with the source text for each field. Two providers behind one interface. You'll grade it in Phase 4.",a:["Schema-valid output on 99%+ of a 50-document test set","Retries, timeouts and a fallback provider","Cost and latency logged per request","README with a cost and latency table across models"]},
+proj:{t:"DocParse",h:20,d:"A document-to-JSON service: upload a PDF or image, get typed JSON with the source text for each field. Two providers behind one interface. You'll grade it in Course 4.",a:["Schema-valid output on 99%+ of a 50-document test set","Retries, timeouts and a fallback provider","Cost and latency logged per request","README with a cost and latency table across models"]},
 exit:["Get schema-valid JSON reliably and explain how","Say when to use prompt caching and when to use batch","Estimate the monthly cost of 10,000 requests a day","Pick a model tier for a task and defend it"]},
 
 {id:"p4",s:"Evals",t:"Evals and observability",
 goal:"Measure quality systematically so every change is a decision backed by data, not vibes.",
-why:"Evals are the skill that most separates strong AI engineers from hobbyists. They're central to take-homes and system design rounds, and they make every later phase faster.",
-topics:["The eval-driven loop: analyze, measure, improve","Error analysis: read 100 traces, label failures, group them into a taxonomy","Golden datasets: real data, synthetic data along chosen dimensions, edge cases","Code-based checks: assertions, regex, schema checks, exact match, execution tests","LLM-as-judge: binary pass/fail criteria, judge prompts, calibrating against human labels, known biases","Pairwise comparisons, and why 1–10 scores mislead","Offline versus online evals, regression tests in CI, A/B tests","Tracing and observability: spans, OpenTelemetry, Langfuse, LangSmith, Braintrust, Phoenix","Agent evals: transcripts, task success, tool-call correctness (more in Phase 6)","Statistics: sample sizes, confidence intervals, run-to-run variance"],
+why:"Evals are the skill that most separates strong AI engineers from hobbyists. They're central to take-homes and system design rounds, and they make every later course faster.",
+topics:["The eval-driven loop: analyze, measure, improve","Error analysis: read 100 traces, label failures, group them into a taxonomy","Golden datasets: real data, synthetic data along chosen dimensions, edge cases","Code-based checks: assertions, regex, schema checks, exact match, execution tests","LLM-as-judge: binary pass/fail criteria, judge prompts, calibrating against human labels, known biases","Pairwise comparisons, and why 1–10 scores mislead","Offline versus online evals, regression tests in CI, A/B tests","Tracing and observability: spans, OpenTelemetry, Langfuse, LangSmith, Braintrust, Phoenix","Agent evals: transcripts, task success, tool-call correctness (more in Course 6)","Statistics: sample sizes, confidence intervals, run-to-run variance"],
 res:[
 {t:"Your AI Product Needs Evals",u:"https://hamel.dev/blog/posts/evals/",s:"Hamel Husain",k:"Free",h:1,c:1},
 {t:"LLM Evals FAQ",u:"https://hamel.dev/blog/posts/evals-faq/",s:"Hamel Husain & Shreya Shankar",k:"Free",h:3,c:1,n:"Answers almost every practical evals question."},
@@ -107,7 +107,7 @@ res:[
 {t:"Inspect",u:"https://inspect.aisi.org.uk/",s:"UK AI Security Institute",k:"Free",h:3,c:0,n:"Optional. A rigorous open-source eval framework."}],
 xh:8,
 ex:["Hand-label 100 DocParse outputs as pass or fail with a reason; build a failure taxonomy","Write five code-based checks for the most common failures","Write an LLM judge for one subjective criterion; reach 90%+ agreement with your labels on both passes and fails","Add tracing with Langfuse and find your slowest step"],
-proj:{t:"EvalKit for DocParse",h:14,d:"A full eval suite for your Phase 3 project, gating every change in CI.",a:["Golden dataset of 100+ cases including edge cases","Code checks plus a judge calibrated against your labels","GitHub Actions job that fails a PR when quality drops","Report comparing three models on quality, cost and latency","Write-up: what error analysis taught you"]},
+proj:{t:"EvalKit for DocParse",h:14,d:"A full eval suite for your Course 3 project, gating every change in CI.",a:["Golden dataset of 100+ cases including edge cases","Code checks plus a judge calibrated against your labels","GitHub Actions job that fails a PR when quality drops","Report comparing three models on quality, cost and latency","Write-up: what error analysis taught you"]},
 exit:["Design an eval for any LLM feature: data, labels, metrics, judge validation, CI","Explain why you'd trust or distrust an LLM judge, with numbers","Tell when an improvement is real and when it's noise"]},
 
 {id:"p5",s:"RAG",t:"RAG: retrieval-augmented generation",
@@ -206,7 +206,7 @@ exit:["Explain LoRA and when fine-tuning is the wrong answer","Estimate GPU memo
 
 {id:"p9",s:"System design",t:"AI system design",
 goal:"Design end-to-end GenAI systems under constraints and explain the trade-offs out loud in 45 minutes.",
-why:"System design rounds often decide your level and the offer. It's a performance skill: you need reps, not just reading. Start applying for jobs when this phase begins.",
+why:"System design rounds often decide your level and the offer. It's a performance skill: you need reps, not just reading. Start applying for jobs when this course begins.",
 topics:["Classic fundamentals: load balancers, caching, queues, SQL versus NoSQL, sharding, replication, consistency, rate limiting","Back-of-envelope estimates for AI: requests per second, tokens per request and per day, monthly cost, GPU count, latency budget per component","The GenAI design framework (see the system design section below)","Patterns: RAG pipelines, agent architectures, guardrail layers, caches, routing and cascades, batch pipelines, human review queues","Build versus buy; API versus self-hosted; multi-tenancy; privacy and access control","Case studies: enterprise search, support agents, coding assistants, meeting summaries, text-to-SQL, document pipelines, voice agents, inference batching","Reading real engineering blogs and postmortems"],
 res:[
 {t:"Generative AI System Design Interview",u:"https://bytebytego.com/courses/genai-system-design-interview/introduction-and-overview",s:"Ali Aminian & Hao Sheng, ByteByteGo",k:"Paid",h:15,c:1,n:"Worked GenAI designs in interview format. ByteByteGo also has the classic System Design Interview."},
@@ -225,7 +225,7 @@ exit:["Given any GenAI prompt, produce in 45 minutes: requirements, numbers, a d
 
 {id:"p10",s:"Interviews",t:"Portfolio, interviews and the job hunt",
 goal:"Turn your skills into offers: a portfolio that proves them, and rehearsed performance in every round.",
-why:"Projects get you interviews; practice gets you offers. Keep applying while you finish this phase.",
+why:"Projects get you interviews; practice gets you offers. Keep applying while you finish this course.",
 topics:["Coding: arrays, hashing, two pointers, BFS and DFS, heaps at LeetCode easy and medium; practical coding with tests","LLM fundamentals review, using the question bank","Take-home strategy: scoping, evals, README with trade-offs, timeboxing","Project deep dives: context, decisions, numbers, what you'd change","Behavioral: eight STAR stories covering ownership, ambiguity, conflict and failure","Portfolio: three flagship projects with demos, eval tables and diagrams; blog posts; one open-source contribution","Job search: AI-native startups, product companies adding AI, consultancies, forward-deployed roles; referrals over cold applications","Negotiation basics"],
 res:[
 {t:"NeetCode roadmap",u:"https://neetcode.io/roadmap",s:"NeetCode",k:"Freemium",h:35,c:1,n:"Do the NeetCode 150 core patterns with video explanations."},

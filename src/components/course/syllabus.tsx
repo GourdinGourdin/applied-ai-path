@@ -5,7 +5,7 @@ import type { Background, Course, Track } from "@/data/types";
 import { CheckItem } from "@/components/check-item";
 import { ProgressBar, cn } from "@/components/ui";
 import { chapters, fmtH } from "@/lib/curriculum";
-import { audienceTag, bgLabel } from "./helpers";
+import { audienceTag, bgName } from "./helpers";
 
 type Chapter = ReturnType<typeof chapters>[number];
 type ChapterItem = Chapter["items"][number];
@@ -29,10 +29,12 @@ function ItemRow({ course, item, bg }: { course: Course; item: ChapterItem; bg: 
   const r = m ? course.res[Number(m[1])] : undefined;
   if (!r) return <CheckItem id={item.id} label={item.label} />;
   const tag = audienceTag(r);
+  // The sprint counts every pick, core or not, so the reason a row is not counted comes from the item, not r.c.
+  const forBg = !r.w || r.w.includes(bg[0]);
   const why = item.counted
     ? null
-    : r.c
-      ? `Not needed for your background (${bgLabel[bg].toLowerCase()}), so it is not counted in your hours or progress.`
+    : !forBg
+      ? `Not needed for your background (${bgName(bg)}), so it is not counted in your hours or progress.`
       : "Optional, for extra depth. Not counted in your hours or progress.";
   return (
     <CheckItem
@@ -46,7 +48,7 @@ function ItemRow({ course, item, bg }: { course: Course; item: ChapterItem; bg: 
           <span aria-hidden>·</span>
           <span>{r.k}</span>
           <span aria-hidden>·</span>
-          <span>{r.c ? "Core" : "Optional"}</span>
+          <span>{item.optional ? "Optional" : "Core"}</span>
           <span aria-hidden>·</span>
           <span>{fmtH(r.h)} h</span>
           {tag && <span className="ml-1 rounded-md border border-line-strong px-1.5 py-px text-xs font-semibold text-fg">{tag}</span>}
@@ -103,7 +105,9 @@ function ChapterCard({ course, bg, ch, n, open, onToggle }: { course: Course; bg
             <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
               {ch.total > 0 ? (
                 <>
-                  <ProgressBar value={pct} height={6} color={done ? "var(--ok)" : undefined} className="flex-1" />
+                  <span className="flex-1" aria-hidden>
+                    <ProgressBar value={pct} height={6} color={done ? "var(--ok)" : undefined} />
+                  </span>
                   <span className="shrink-0 text-sm font-semibold tabular-nums">
                     {ch.done}/{ch.total}
                     <span className="sr-only"> done</span>

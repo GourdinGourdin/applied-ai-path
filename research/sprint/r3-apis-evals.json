@@ -28,7 +28,7 @@
    {"t":"Langfuse tracing quickstart","u":"https://langfuse.com/docs/observability/get-started","s":"Langfuse","k":"Free","h":1,"c":1,"n":"Get keys on the free cloud tier and ingest your first traces (OpenAI SDK wrapper, Python/JS SDK or OpenTelemetry).","sprintOnly":true}
   ],
   "append_ex": [
-   {"t":"Error analysis on your Phase 3 project: run it on 50 real or synthetic inputs, label each output pass or fail with a one-line reason, group the failures into 3 to 6 categories and count them","sprintOnly":true}
+   {"t":"Error analysis on your Course 3 project: run it on 50 real or synthetic inputs, label each output pass or fail with a one-line reason, group the failures into 3 to 6 categories and count them","sprintOnly":true}
   ],
   "sprint": {
    "res": [1, 2, 4, 14, 15],

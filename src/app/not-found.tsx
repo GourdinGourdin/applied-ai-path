@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import { ArrowRight } from "lucide-react";
 import { Logo, LogoMark } from "@/components/app-shell";
 import { Button, TextLink } from "@/components/ui";
+
+export const metadata: Metadata = {
+  title: "Page not found",
+  robots: { index: false },
+};
 
 export default function NotFound() {
   return (

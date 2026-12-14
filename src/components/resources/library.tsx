@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { useDeferredValue, useState, type ReactNode } from "react";
 import { ChevronDown, LibraryBig, Search, SearchX, X } from "lucide-react";
-import type { Course, Resource } from "@/data/types";
+import type { Background, Course, Resource, Track } from "@/data/types";
 import { courseNumber, courses } from "@/data/courses";
-import { counted, fmtH } from "@/lib/curriculum";
+import { TRACKS, countedIn, fmtH, inTrack } from "@/lib/curriculum";
 import { useProgress } from "@/lib/progress";
 import { CheckItem } from "@/components/check-item";
 import { CourseIcon } from "@/components/course-icon";
@@ -17,11 +17,27 @@ interface Row {
   id: string;
   r: Resource;
   c: Course;
+  /** index in c.res */
+  i: number;
   hay: string;
+  /** Shown on the full program's course pages at all (sprint-only additions are not). */
+  inFull: boolean;
+  /** Part of what each track asks you to work through: the sprint cut, or the full program's core. */
+  core: Record<Track, boolean>;
 }
 
+const isCore = (c: Course, i: number, track: Track) => inTrack(c, "resource", i, track) && (track === "sprint" && c.sprint ? true : c.res[i].c === 1);
+
 const allRows: Row[] = courses.flatMap((c) =>
-  c.res.map((r, i) => ({ id: `${c.id}-r${i}`, r, c, hay: `${r.t} ${r.s} ${r.n ?? ""} ${c.s} ${c.t}`.toLowerCase() })),
+  c.res.map((r, i) => ({
+    id: `${c.id}-r${i}`,
+    r,
+    c,
+    i,
+    hay: `${r.t} ${r.s} ${r.k} ${r.n ?? ""} ${c.s} ${c.t}`.toLowerCase(),
+    inFull: inTrack(c, "resource", i, "full"),
+    core: { sprint: isCore(c, i, "sprint"), full: isCore(c, i, "full") },
+  })),
 );
 
 const priceOptions: { value: Price; label: string }[] = [
@@ -30,11 +46,22 @@ const priceOptions: { value: Price; label: string }[] = [
   { value: "Freemium", label: "Freemium" },
   { value: "Paid", label: "Paid" },
 ];
-const kindOptions: { value: Kind; label: string }[] = [
-  { value: "all", label: "Core and optional" },
-  { value: "core", label: "Core only" },
-  { value: "optional", label: "Optional only" },
-];
+/** "core" and "optional" follow the learner's track: what the track asks for, and everything else. */
+const kindOptions: Record<Track, { value: Kind; label: string }[]> = {
+  sprint: [
+    { value: "all", label: "All resources" },
+    { value: "core", label: "In the sprint" },
+    { value: "optional", label: "Full program only" },
+  ],
+  full: [
+    { value: "all", label: "Core and optional" },
+    { value: "core", label: "Core only" },
+    { value: "optional", label: "Optional only" },
+  ],
+};
+
+const kindLabel = (x: Row, track: Track) =>
+  track === "sprint" ? (x.core.sprint ? "In the sprint" : TRACKS.full.name) : x.core.full ? "Core" : x.inFull ? "Optional" : "Sprint only";
 
 const PAGE = 40;
 const priceTone = (k: Resource["k"]) => (k === "Free" ? "ok" : k === "Paid" ? "outline" : "neutral");
@@ -62,6 +89,7 @@ function Select({ id, label, value, onChange, children }: { id: string; label: s
 /** Every resource from every course in one searchable, filterable table. Ticks share ids with the course pages. */
 export function ResourceLibrary() {
   const s = useProgress();
+  const track = s.prefs.track;
   const [q, setQ] = useState("");
   const [price, setPrice] = useState<Price>("all");
   const [kind, setKind] = useState<Kind>("all");
@@ -73,7 +101,7 @@ export function ResourceLibrary() {
   const list = allRows.filter(
     (x) =>
       (price === "all" || x.r.k === price) &&
-      (kind === "all" || (kind === "core") === (x.r.c === 1)) &&
+      (kind === "all" || (kind === "core") === x.core[track]) &&
       (course === "all" || x.c.id === course) &&
       terms.every((t) => x.hay.includes(t)),
   );
@@ -103,8 +131,8 @@ export function ResourceLibrary() {
 
       <Card>
         {/* Toolbar */}
-        <div className="grid gap-3 border-b border-line p-4 sm:grid-cols-3 sm:p-5 lg:grid-cols-[minmax(0,1fr)_13rem_9.5rem_10.5rem]">
-          <div className="min-w-0 sm:col-span-3 lg:col-span-1">
+        <div className="grid gap-3 border-b border-line p-4 sm:grid-cols-3 sm:p-5 xl:grid-cols-[minmax(0,1fr)_13rem_9.5rem_10.5rem]">
+          <div className="min-w-0 sm:col-span-3 xl:col-span-1">
             <label htmlFor="lib-search" className={labelCls}>
               Search
             </label>
@@ -137,7 +165,7 @@ export function ResourceLibrary() {
             ))}
           </Select>
           <Select id="lib-kind" label="Type" value={kind} onChange={(v) => reset(setKind)(v as Kind)}>
-            {kindOptions.map((o) => (
+            {kindOptions[track].map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>
@@ -199,7 +227,7 @@ export function ResourceLibrary() {
               </thead>
               <tbody className="divide-y divide-line">
                 {shown.map((x) => (
-                  <TableRow key={x.id} row={x} notNeeded={x.r.c === 1 && !counted(x.r, s.prefs.bg)} />
+                  <TableRow key={x.id} row={x} meta={itemMeta(x, track, s.prefs.bg)} />
                 ))}
               </tbody>
             </table>
@@ -207,7 +235,7 @@ export function ResourceLibrary() {
             {/* Mobile: cards */}
             <ul className="divide-y divide-line border-t border-line md:hidden">
               {shown.map((x) => (
-                <CardRow key={x.id} row={x} notNeeded={x.r.c === 1 && !counted(x.r, s.prefs.bg)} />
+                <CardRow key={x.id} row={x} meta={itemMeta(x, track, s.prefs.bg)} />
               ))}
             </ul>
           </>
@@ -240,21 +268,22 @@ function CourseLink({ c }: { c: Course }) {
   );
 }
 
-function itemMeta(r: Resource, notNeeded: boolean) {
+function itemMeta(x: Row, track: Track, bg: Background) {
+  const core = x.core[track];
   return (
     <>
-      {r.s}
-      <span className={r.c ? "font-semibold text-fg" : undefined}> · {r.c ? "Core" : "Optional"}</span>
-      {notNeeded && <span> · Not needed at your level</span>}
+      {x.r.s}
+      <span className={core ? "font-semibold text-fg" : undefined}> · {kindLabel(x, track)}</span>
+      {core && !countedIn(x.c, x.i, bg, track) && <span> · Not needed at your level</span>}
     </>
   );
 }
 
-function TableRow({ row: { id, r, c }, notNeeded }: { row: Row; notNeeded: boolean }) {
+function TableRow({ row: { id, r, c }, meta }: { row: Row; meta: ReactNode }) {
   return (
     <tr className="align-top">
       <td className="px-5">
-        <CheckItem id={id} label={r.t} href={r.u} meta={itemMeta(r, notNeeded)} note={r.n ? <span className="text-muted">{r.n}</span> : undefined} />
+        <CheckItem id={id} label={r.t} href={r.u} meta={meta} note={r.n ? <span className="text-muted">{r.n}</span> : undefined} />
       </td>
       <td className="px-3 pt-1.5">
         <CourseLink c={c} />
@@ -267,10 +296,10 @@ function TableRow({ row: { id, r, c }, notNeeded }: { row: Row; notNeeded: boole
   );
 }
 
-function CardRow({ row: { id, r, c }, notNeeded }: { row: Row; notNeeded: boolean }) {
+function CardRow({ row: { id, r, c }, meta }: { row: Row; meta: ReactNode }) {
   return (
     <li className="px-4 pb-2">
-      <CheckItem id={id} label={r.t} href={r.u} meta={itemMeta(r, notNeeded)} note={r.n ? <span className="text-muted">{r.n}</span> : undefined} />
+      <CheckItem id={id} label={r.t} href={r.u} meta={meta} note={r.n ? <span className="text-muted">{r.n}</span> : undefined} />
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pl-9">
         <CourseLink c={c} />
         <Pill tone={priceTone(r.k)}>{r.k}</Pill>

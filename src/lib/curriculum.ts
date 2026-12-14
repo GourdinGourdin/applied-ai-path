@@ -41,7 +41,11 @@ export function countedIn(c: Course, i: number, bg: Background, track: Track = "
   return (track === "sprint" && c.sprint ? true : r.c === 1) && audience;
 }
 
-/** The course project as it applies to a track (null when the sprint drops it). */
+/**
+ * The course project as it applies to a track (null when the sprint drops it).
+ * In the sprint, `a` holds only the kept criteria, so its indices are not item ids: build ids from
+ * `c.proj.a` with `inTrack(c, "project", i, track)`.
+ */
 export function courseProject(c: Course, track: Track = "full") {
   if (!c.proj) return null;
   if (track === "sprint" && c.sprint) {
@@ -65,15 +69,35 @@ export function courseItems(c: Course, bg: Background, track: Track = "full"): (
   const out: (Item & { optional?: boolean; counted: boolean })[] = [];
   const sprintCut = track === "sprint" && Boolean(c.sprint);
   c.topics.forEach((t, i) => out.push({ id: `${c.id}-t${i}`, kind: "topic", label: t, xp: XP.topic, courseId: c.id, counted: true }));
-  c.res.forEach((r, i) => {
+  // On the sprint, resources and exercises follow the curated order in sprint.ts; ids stay index-based.
+  const resOrder = sprintCut ? curatedOrder(c.sprint!.res, c.res.length) : c.res.map((_r, i) => i);
+  const exOrder = sprintCut ? curatedOrder(c.sprint!.ex, c.ex.length) : c.ex.map((_t, i) => i);
+  resOrder.forEach((i) => {
+    const r = c.res[i];
     if (!inTrack(c, "resource", i, track)) return;
     const optional = sprintCut ? false : !r.c;
     out.push({ id: `${c.id}-r${i}`, kind: "resource", label: r.t, xp: r.c ? XP.resource : XP.optionalResource, courseId: c.id, optional, counted: countedIn(c, i, bg, track) });
   });
-  c.ex.forEach((t, i) => inTrack(c, "exercise", i, track) && out.push({ id: `${c.id}-x${i}`, kind: "exercise", label: t, xp: XP.exercise, courseId: c.id, counted: true }));
+  exOrder.forEach((i) => inTrack(c, "exercise", i, track) && out.push({ id: `${c.id}-x${i}`, kind: "exercise", label: c.ex[i], xp: XP.exercise, courseId: c.id, counted: true }));
   c.proj?.a.forEach((t, i) => inTrack(c, "project", i, track) && out.push({ id: `${c.id}-a${i}`, kind: "project", label: t, xp: XP.project, courseId: c.id, counted: true }));
   c.exit.forEach((t, i) => inTrack(c, "exit", i, track) && out.push({ id: `${c.id}-e${i}`, kind: "exit", label: t, xp: XP.exit, courseId: c.id, counted: true }));
   return out;
+}
+
+/** Indices in curated order, dropping repeats and anything out of range. */
+function curatedOrder(picks: number[], len: number): number[] {
+  return [...new Set(picks)].filter((i) => Number.isInteger(i) && i >= 0 && i < len);
+}
+
+/** Is this the id of an item in the current curriculum ("p5-r3", "iq-2-4")? */
+export function isKnownId(id: string): boolean {
+  const q = /^iq-(0|[1-9]\d*)-(0|[1-9]\d*)$/.exec(id);
+  if (q) return Boolean(questionBank[Number(q[1])]?.questions[Number(q[2])]);
+  const m = /^(p\d+)-([trxae])(0|[1-9]\d*)$/.exec(id);
+  const c = m && courseById(m[1]);
+  if (!m || !c) return false;
+  const len = { t: c.topics.length, r: c.res.length, x: c.ex.length, a: c.proj?.a.length ?? 0, e: c.exit.length }[m[2] as "t" | "r" | "x" | "a" | "e"];
+  return Number(m[3]) < len;
 }
 
 /** XP for any item id ("p5-r3", "iq-2-4"). */
@@ -139,15 +163,26 @@ export function levelFromXp(xp: number) {
   return { level, intoLevel: xp - floor, levelSize: need };
 }
 
-/** Today as YYYY-MM-DD in local time. */
+/** Today (or the given moment) as YYYY-MM-DD in local time. */
 export function todayKey(d = new Date()) {
   const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+  return `${String(d.getFullYear()).padStart(4, "0")}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
+/** Local midnight of a YYYY-MM-DD day. */
 export const parseDay = (s: string) => {
   const [y, m, d] = s.split("-").map(Number);
-  return new Date(y, m - 1, d);
+  const x = new Date(y, m - 1, d);
+  // new Date(y, …) maps years 0–99 to 1900–1999; a date input passes through those while the year is typed.
+  x.setFullYear(y, m - 1, d);
+  return x;
 };
+/** A real calendar day written as YYYY-MM-DD (the year may be longer, as a date input allows). */
+export function isDayKey(s: string) {
+  const m = /^(\d{4,6})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const d = parseDay(s);
+  return d.getFullYear() === Number(m[1]) && d.getMonth() === Number(m[2]) - 1 && d.getDate() === Number(m[3]);
+}
 export const addDays = (d: Date, n: number) => {
   const x = new Date(d);
   x.setDate(x.getDate() + Math.round(n));
@@ -157,9 +192,9 @@ export const fmtDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeri
 export const fmtMonth = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 
 /** Consecutive days with activity, ending today (or yesterday if nothing yet today). */
-export function streak(log: Record<string, number>) {
+export function streak(log: Record<string, number>, now = new Date()) {
   let n = 0;
-  const d = new Date();
+  const d = new Date(now);
   if (!(log[todayKey(d)] > 0)) d.setDate(d.getDate() - 1);
   while (log[todayKey(d)] > 0) {
     n += 1;
@@ -169,12 +204,13 @@ export function streak(log: Record<string, number>) {
 }
 
 /** XP earned per day for the last `days` days, oldest first. */
-export function recentXp(log: Record<string, number>, days = 7) {
+export function recentXp(log: Record<string, number>, days = 7, now = new Date()) {
   const out: { key: string; date: Date; xp: number }[] = [];
   for (let i = days - 1; i >= 0; i--) {
-    const d = new Date();
+    const d = new Date(now);
     d.setDate(d.getDate() - i);
-    out.push({ key: todayKey(d), date: d, xp: log[todayKey(d)] || 0 });
+    const key = todayKey(d);
+    out.push({ key, date: d, xp: log[key] || 0 });
   }
   return out;
 }
@@ -188,17 +224,18 @@ export interface TimelineRow {
   weeks: number;
 }
 
-/** Calendar plan for the whole track from the learner's prefs. */
-export function timeline(p: Prefs) {
-  const start = parseDay(p.start || todayKey());
+/** Calendar plan for the whole track from the learner's prefs. An empty or invalid start date means today. */
+export function timeline(p: Prefs, now = new Date()) {
+  const start = parseDay(isDayKey(p.start) ? p.start : todayKey(now));
+  const hpw = p.hpw > 0 ? p.hpw : 15;
   let acc = 0;
   const rows: TimelineRow[] = planCourses(p).map((c) => {
     const hours = courseHours(c, p.bg, p.track).total;
-    const r = { course: c, hours, startHour: acc, start: addDays(start, (acc / p.hpw) * 7), end: addDays(start, ((acc + hours) / p.hpw) * 7), weeks: hours / p.hpw };
+    const r = { course: c, hours, startHour: acc, start: addDays(start, (acc / hpw) * 7), end: addDays(start, ((acc + hours) / hpw) * 7), weeks: hours / hpw };
     acc += hours;
     return r;
   });
-  const weeks = acc / p.hpw;
+  const weeks = acc / hpw;
   const end = addDays(start, weeks * 7);
   const applyRow = rows.find((r) => r.course.id === "p9");
   return { rows, totalHours: acc, weeks, months: weeks / 4.345, start, end, applyFrom: applyRow?.start };

@@ -3,14 +3,10 @@ import { Hero } from "@/components/landing/hero";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { LandingHeader } from "@/components/landing/landing-header";
 import { CoursesSection, FaqSection, FinalCta, HowItWorks, PortfolioSection, RolesSection, StatsBand } from "@/components/landing/sections";
-import { brand } from "@/data/content";
 
+// Title and description are the root layout defaults; Open Graph and Twitter reuse them.
 export const metadata: Metadata = {
-  openGraph: {
-    title: "Applied AI Path: become an applied AI engineer",
-    description: brand.tagline,
-    type: "website",
-  },
+  alternates: { canonical: "/" },
 };
 
 export default function Home() {

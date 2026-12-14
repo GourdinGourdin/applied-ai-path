@@ -1,5 +1,5 @@
 "use client";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Info, RotateCcw } from "lucide-react";
 import { Button, Card, Eyebrow, cn } from "@/components/ui";
 import { costExample } from "@/data/raw";
@@ -16,30 +16,32 @@ interface Field {
   max?: number;
 }
 
-const groups: { title: string; fields: Field[] }[] = [
+/** Upper bounds are generous but finite, so no input combination can push a result to Infinity or NaN. */
+const groups: { title: string; note?: string; fields: Field[] }[] = [
   {
     title: "Traffic",
     fields: [
-      { key: "dailyUsers", label: "Daily active users", step: 1000, suffix: "users" },
-      { key: "conversationsPerUser", label: "Conversations per user", step: 1, suffix: "a day" },
-      { key: "turnsPerConversation", label: "Turns per conversation", step: 1, suffix: "turns", hint: "Each turn is one model request" },
+      { key: "dailyUsers", label: "Daily active users", step: 1000, max: 1_000_000_000, suffix: "users" },
+      { key: "conversationsPerUser", label: "Conversations per user", step: 1, max: 1000, suffix: "a day" },
+      { key: "turnsPerConversation", label: "Turns per conversation", step: 1, max: 1000, suffix: "turns", hint: "Each turn is one model request" },
     ],
   },
   {
     title: "Tokens per request",
     fields: [
-      { key: "inputTokens", label: "Input tokens", step: 100, suffix: "tokens" },
-      { key: "outputTokens", label: "Output tokens", step: 50, suffix: "tokens" },
-      { key: "cachedPrefixTokens", label: "Cached prefix tokens", step: 100, suffix: "tokens", hint: "System prompt, tools and examples repeated on every request" },
+      { key: "inputTokens", label: "Input tokens", step: 100, max: 10_000_000, suffix: "tokens" },
+      { key: "outputTokens", label: "Output tokens", step: 50, max: 10_000_000, suffix: "tokens" },
+      { key: "cachedPrefixTokens", label: "Cached prefix tokens", step: 100, max: 10_000_000, suffix: "tokens", hint: "System prompt, tools and examples repeated on every request" },
     ],
   },
   {
     title: "Prices",
+    note: "Example prices from 2026, not a quote. Check your provider's pricing page for current rates.",
     fields: [
-      { key: "largeIn", label: "Large model input", step: 0.25, prefix: "$", suffix: "per 1M tokens" },
-      { key: "largeOut", label: "Large model output", step: 0.25, prefix: "$", suffix: "per 1M tokens" },
-      { key: "smallIn", label: "Small model input", step: 0.05, prefix: "$", suffix: "per 1M tokens" },
-      { key: "smallOut", label: "Small model output", step: 0.05, prefix: "$", suffix: "per 1M tokens" },
+      { key: "largeIn", label: "Large model input", step: 0.25, max: 1000, prefix: "$", suffix: "per 1M tokens" },
+      { key: "largeOut", label: "Large model output", step: 0.25, max: 1000, prefix: "$", suffix: "per 1M tokens" },
+      { key: "smallIn", label: "Small model input", step: 0.05, max: 1000, prefix: "$", suffix: "per 1M tokens" },
+      { key: "smallOut", label: "Small model output", step: 0.05, max: 1000, prefix: "$", suffix: "per 1M tokens" },
     ],
   },
   {
@@ -112,7 +114,7 @@ function NumberField({ field, value, onChange }: { field: Field; value: string; 
       )}
       {!valid && (
         <p id={`${id}-error`} className="mt-1 text-xs font-medium text-bad">
-          {field.max !== undefined ? `Enter a number from 0 to ${field.max}.` : "Enter a number of 0 or more."}
+          {field.max !== undefined ? `Enter a number from 0 to ${fmtNum(field.max)}.` : "Enter a number of 0 or more."}
         </p>
       )}
     </div>
@@ -134,9 +136,25 @@ export function CostCalculator() {
 
   const rows = [r.baseline, r.caching, r.routing].map((sc, i) => ({ label: costExample[i]?.[0] ?? "", ...sc }));
   const max = Math.max(...rows.map((row) => row.monthly), 1e-9);
-  const pctBelow = (v: number) => Math.round((1 - v / (r.baseline.monthly || 1)) * 100);
-  const saving = Math.round(r.routingSaving * 100);
   const pct = (v: number) => `${fmtNum(v * 100, 1)}%`;
+  /** Rounded % difference from baseline, or null when the baseline is $0 and a percentage means nothing. */
+  const pctOfBaseline = (diff: number) => (r.baseline.monthly > 0 ? Math.round((Math.abs(diff) / r.baseline.monthly) * 100) : diff === 0 ? 0 : null);
+  const vsBaseline = (monthly: number) => {
+    const diff = r.baseline.monthly - monthly;
+    const p = pctOfBaseline(diff);
+    if (diff === 0) return "Same as baseline";
+    return p === null ? "Above baseline" : `${p}% ${diff > 0 ? "below" : "above"} baseline`;
+  };
+  const routingDiff = r.baseline.monthly - r.routing.monthly;
+  const routingPct = pctOfBaseline(routingDiff);
+
+  // Announce the totals once typing pauses, not on every keystroke.
+  const summary = `Monthly cost: baseline ${fmtUsd(r.baseline.monthly)}, with caching ${fmtUsd(r.caching.monthly)}, with routing ${fmtUsd(r.routing.monthly)}.`;
+  const [announced, setAnnounced] = useState(summary);
+  useEffect(() => {
+    const t = window.setTimeout(() => setAnnounced(summary), 800);
+    return () => window.clearTimeout(t);
+  }, [summary]);
 
   const formulas = [
     `requests/day = ${fmtNum(x.dailyUsers)} users × ${fmtNum(x.conversationsPerUser, 2)} conversations × ${fmtNum(x.turnsPerConversation, 2)} turns = ${fmtNum(r.requestsPerDay)}`,
@@ -152,7 +170,7 @@ export function CostCalculator() {
     <div className="space-y-4">
       <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_23rem]">
         <Card className="min-w-0">
-          <form className="p-5 sm:p-6" onSubmit={(e) => e.preventDefault()} aria-labelledby="cost-inputs-title">
+          <form className="p-5 sm:p-6" noValidate onSubmit={(e) => e.preventDefault()} aria-labelledby="cost-inputs-title">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <Eyebrow>{pristine ? "Worked example" : "Your own numbers"}</Eyebrow>
@@ -168,6 +186,7 @@ export function CostCalculator() {
               {groups.map((g) => (
                 <fieldset key={g.title} className="min-w-0 py-5 last:pb-0">
                   <legend className="eyebrow">{g.title}</legend>
+                  {g.note && <p className="mt-1 text-xs leading-snug text-muted">{g.note}</p>}
                   <div className="mt-3 grid gap-4 sm:grid-cols-2">
                     {g.fields.map((f) => (
                       <div key={f.key} className="min-w-0">
@@ -180,7 +199,7 @@ export function CostCalculator() {
                             step={5}
                             value={Math.round(x.routedShare * 100)}
                             onChange={(e) => set("routedShare")(e.target.value)}
-                            aria-label="Routed to the small model, slider"
+                            aria-label="Share routed to the small model"
                             aria-valuetext={`${Math.round(x.routedShare * 100)}%`}
                             className="mt-1 h-10 w-full cursor-pointer accent-[var(--accent)]"
                           />
@@ -204,7 +223,7 @@ export function CostCalculator() {
           <Eyebrow>Results · {DAYS_PER_MONTH}-day month</Eyebrow>
           <h3 className="mt-0.5 text-lg font-bold tracking-tight">Monthly cost</h3>
           <p className="sr-only" aria-live="polite" aria-atomic="true">
-            {`Monthly cost: baseline ${fmtUsd(r.baseline.monthly)}, with caching ${fmtUsd(r.caching.monthly)}, with routing ${fmtUsd(r.routing.monthly)}.`}
+            {announced}
           </p>
           <dl className="mt-4 grid grid-cols-3 divide-x divide-line rounded-md border border-line">
             {[
@@ -213,7 +232,7 @@ export function CostCalculator() {
               [`Peak, ~${PEAK_FACTOR}×`, fmtRate(r.peakRps)],
             ].map(([label, value]) => (
               <div key={label} className="min-w-0 px-3 py-2.5">
-                <dt className="truncate text-xs text-muted">{label}</dt>
+                <dt className="text-xs leading-snug text-muted">{label}</dt>
                 <dd className="mt-0.5 truncate text-lg font-bold tracking-tight tabular-nums">{value}</dd>
               </div>
             ))}
@@ -224,7 +243,7 @@ export function CostCalculator() {
               <li key={row.label}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
                   <span className="font-semibold">{row.label}</span>
-                  <span className="tabular-nums">
+                  <span className="min-w-0 tabular-nums [overflow-wrap:anywhere]">
                     <span className="text-base font-bold">{fmtUsd(row.monthly)}</span>
                     <span className="text-muted">/mo</span>
                   </span>
@@ -232,20 +251,20 @@ export function CostCalculator() {
                 <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-surface-2" aria-hidden>
                   <div className={cn("h-full rounded-full transition-[width] duration-300", barTone[i])} style={{ width: `${(row.monthly / max) * 100}%` }} />
                 </div>
-                <div className="mt-1 flex flex-wrap justify-between gap-x-3 text-xs text-muted tabular-nums">
-                  <span>{fmtUsd(row.daily)} a day</span>
-                  <span>{i === 0 ? "Everything on the large model" : pctBelow(row.monthly) >= 0 ? `${pctBelow(row.monthly)}% below baseline` : `${-pctBelow(row.monthly)}% above baseline`}</span>
+                <div className="mt-1 flex flex-wrap justify-between gap-x-3 text-xs text-muted tabular-nums [overflow-wrap:anywhere]">
+                  <span className="min-w-0">{fmtUsd(row.daily)} a day</span>
+                  <span>{i === 0 ? "Everything on the large model" : vsBaseline(row.monthly)}</span>
                 </div>
               </li>
             ))}
           </ul>
 
           <div className="mt-5 flex items-center gap-4 rounded-lg bg-surface-2 p-4">
-            <div className="text-3xl font-bold tracking-tight text-accent-text tabular-nums">{Math.abs(saving)}%</div>
-            <div className="min-w-0 text-sm leading-snug">
-              <div className="font-semibold">{saving >= 0 ? "Below baseline" : "Above baseline"} with caching and routing</div>
+            <div className="shrink-0 text-3xl font-bold tracking-tight text-accent-text tabular-nums">{routingPct === null ? "–" : `${routingPct}%`}</div>
+            <div className="min-w-0 text-sm leading-snug [overflow-wrap:anywhere]">
+              <div className="font-semibold">{routingDiff === 0 ? "Same as baseline" : routingDiff > 0 ? "Below baseline" : "Above baseline"} with caching and routing</div>
               <div className="text-muted tabular-nums">
-                {fmtUsd(Math.abs(r.baseline.monthly - r.routing.monthly))} {saving >= 0 ? "saved" : "extra"} a month
+                {fmtUsd(Math.abs(routingDiff))} {routingDiff >= 0 ? "saved" : "extra"} a month
               </div>
             </div>
           </div>
@@ -262,7 +281,7 @@ export function CostCalculator() {
         <div className="mt-4 grid gap-3 text-sm leading-relaxed text-muted md:grid-cols-2">
           <p className="flex gap-2">
             <Info size={16} aria-hidden className="mt-0.5 shrink-0" />
-            <span>Prices are illustrative, not any provider&apos;s current list price. Cached input is billed at the fraction above; the extra charge some providers add for cache writes is ignored.</span>
+            <span>Prices are examples from 2026, not a quote from any provider&apos;s current price list. Cached input is billed at the fraction above; the extra charge some providers add for cache writes is ignored.</span>
           </p>
           <p className="flex gap-2">
             <Info size={16} aria-hidden className="mt-0.5 shrink-0" />

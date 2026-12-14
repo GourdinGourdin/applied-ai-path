@@ -7,6 +7,7 @@ import { LearningProjects, PortfolioGallery, ProjectStats } from "@/components/p
 export const metadata: Metadata = {
   title: "Projects",
   description: "The portfolio you build on the Applied AI Engineer track, with acceptance criteria for every project.",
+  alternates: { canonical: "/projects" },
 };
 
 export default function ProjectsPage() {

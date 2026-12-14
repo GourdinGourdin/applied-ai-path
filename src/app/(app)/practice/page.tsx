@@ -11,7 +11,8 @@ import { interviewLoop } from "@/data/content";
 
 export const metadata: Metadata = {
   title: "Interview practice",
-  description: "Flashcard practice for applied AI engineer interviews, the typical interview loop and take-home briefs to practice on.",
+  description: `${allQuestions.length} flashcard questions for applied AI engineer interviews, the typical interview loop and take-home briefs to practice on.`,
+  alternates: { canonical: "/practice" },
 };
 
 export default function PracticePage() {

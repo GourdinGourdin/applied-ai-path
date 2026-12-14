@@ -106,16 +106,17 @@ function Gantt({ s }: { s: ProgressState }) {
 
   return (
     <>
-      <div className="-mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-        <div className="flex min-w-[34rem]">
+      {/* Narrow screens scroll the chart sideways inside the card; the course names stay pinned on the left. */}
+      <div className="-mx-4 overflow-x-auto pb-1 sm:mx-0">
+        <div className="flex min-w-[36rem] pr-4 sm:min-w-[34rem] sm:pr-0">
           {/* Course names, with the course colour as a 3px mark */}
-          <div className="w-40 shrink-0 pr-3 lg:w-48">
+          <div className="sticky left-0 z-10 w-44 shrink-0 bg-surface pr-3 pl-4 sm:w-40 sm:pl-0 lg:w-48">
             <div className="h-7" />
             {showToday && <div className="h-7" />}
             <ol>
               {rows.map((r) => (
                 <li key={r.course.id} className="h-10">
-                  <Link href={`/courses/${r.course.slug}`} className="group flex h-10 items-center gap-2 rounded-md">
+                  <Link href={`/courses/${r.course.slug}`} className="group flex h-10 items-center gap-2 rounded-md focus-visible:-outline-offset-2!">
                     <span aria-hidden className="h-4 w-[3px] shrink-0 rounded-full" style={{ background: r.course.color }} />
                     <span className="w-5 shrink-0 text-xs font-semibold text-muted tabular-nums">{nn(courseNumber(r.course))}</span>
                     <span className={cn("truncate text-[13px] font-medium group-hover:underline sm:text-sm", r.isCurrent && "font-bold")}>{r.course.s}</span>
@@ -211,9 +212,11 @@ function Gantt({ s }: { s: ProgressState }) {
           </span>
           Planned, with progress so far
         </li>
-        <li className="inline-flex items-center gap-2">
-          <span aria-hidden className="h-3.5 w-0.5 bg-fg" /> Today
-        </li>
+        {showToday && (
+          <li className="inline-flex items-center gap-2">
+            <span aria-hidden className="h-3.5 w-0.5 bg-fg" /> Today
+          </li>
+        )}
         {applyRow && (
           <li className="inline-flex items-center gap-2">
             <span aria-hidden className="h-3.5 border-l-2 border-dashed border-accent-text" /> Start applying, {fmtDate(applyRow.start)}

@@ -1,9 +1,12 @@
 import { Info, Wallet } from "lucide-react";
+import { courses } from "@/data/courses";
 import { budget } from "@/data/raw";
+import { TRACKS, inTrack } from "@/lib/curriculum";
 import { Card, SectionTitle, cn } from "@/components/ui";
 
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 const isOptional = (label: string) => /optional/i.test(label);
+const sprintAllFree = courses.every((c) => c.res.every((r, i) => r.k === "Free" || !inTrack(c, "resource", i, "sprint") || (!c.sprint && r.c !== 1)));
 
 /** Rough one-year budget as horizontal bars. Items whose label says "optional" are drawn lighter. */
 export function Budget() {
@@ -16,7 +19,9 @@ export function Budget() {
       <SectionTitle
         icon={<Wallet size={20} aria-hidden className="text-muted" />}
         title={<span id="budget-title">Budget</span>}
-        subtitle="A rough budget for a year of study. Lighter bars are optional."
+        subtitle={`A rough budget for a year on the ${TRACKS.full.name.toLowerCase()}. Lighter bars are optional.${
+          sprintAllFree ? ` Every resource on the ${TRACKS.sprint.name} is free, so there you mostly pay for API credits.` : ""
+        }`}
       />
       <Card className="grid lg:grid-cols-[minmax(0,1fr)_16rem]">
         <ul className="divide-y divide-line">

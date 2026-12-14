@@ -1,9 +1,10 @@
 "use client";
+import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import type { Background } from "@/data/types";
 import { courseById, courseNumber } from "@/data/courses";
 import { courseHours, todayKey } from "@/lib/curriculum";
-import { progressActions, useProgress } from "@/lib/progress";
+import { HPW_MAX, HPW_MIN, progressActions, useProgress } from "@/lib/progress";
 import { Card, cn } from "@/components/ui";
 import { useHydrated } from "./hooks";
 import { Segmented } from "./segmented";
@@ -27,6 +28,9 @@ export function PaceSettings() {
   const hydrated = useHydrated();
   const { prefs } = s;
   const set = progressActions.setPrefs;
+  // What the date field holds while it is being edited. A half-cleared field reads as "", which would
+  // otherwise save "start today" and snap the field back to today's date in the middle of typing.
+  const [startDraft, setStartDraft] = useState<string | null>(null);
   const fineTuning = courseById("p8");
   const ftHours = fineTuning ? courseHours(fineTuning, prefs.bg, prefs.track).total : 0;
 
@@ -67,8 +71,8 @@ export function PaceSettings() {
             <input
               id="pace-hpw"
               type="range"
-              min={5}
-              max={50}
+              min={HPW_MIN}
+              max={HPW_MAX}
               step={1}
               value={prefs.hpw}
               aria-valuetext={`${prefs.hpw} hours per week`}
@@ -76,9 +80,9 @@ export function PaceSettings() {
               className="block h-10 w-full cursor-pointer accent-accent"
             />
             <div className="flex justify-between text-[13px] text-muted tabular-nums">
-              <span>5 h</span>
+              <span>{HPW_MIN} h</span>
               <span>About {(prefs.hpw / 7).toFixed(1)} h a day</span>
-              <span>50 h</span>
+              <span>{HPW_MAX} h</span>
             </div>
           </div>
 
@@ -90,8 +94,13 @@ export function PaceSettings() {
               <input
                 id="pace-start"
                 type="date"
-                value={prefs.start || todayKey()}
-                onChange={(e) => set({ start: e.target.value })}
+                value={startDraft ?? (prefs.start || todayKey())}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setStartDraft(v);
+                  if (v) set({ start: v });
+                }}
+                onBlur={() => setStartDraft(null)}
                 aria-describedby="pace-start-hint"
                 className="h-10 min-w-0 flex-1 rounded-md border border-line-strong bg-surface px-3 text-[15px] text-fg sm:max-w-56"
               />

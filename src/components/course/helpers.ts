@@ -9,6 +9,9 @@ export const bgLabel: Record<Background, string> = {
   dev: "Professional developer",
 };
 
+/** Lower-case background label, safe against a corrupt stored value. */
+export const bgName = (bg: Background) => (bgLabel[bg] ?? bgLabel.some).toLowerCase();
+
 const noopSubscribe = () => () => {};
 
 /**
@@ -32,7 +35,7 @@ export function audienceTag(r: Resource) {
 }
 
 export function fmtWeeks(hours: number, hpw: number) {
-  const w = hours / Math.max(1, hpw);
+  const w = hours / (Number(hpw) >= 1 ? Number(hpw) : 1);
   if (w < 1) {
     const d = Math.max(1, Math.round(w * 7));
     return `About ${d} day${d === 1 ? "" : "s"}`;

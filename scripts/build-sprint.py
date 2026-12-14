@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Build src/data/sprint.ts from research JSON files (one array of course entries per file).
 
-Usage: python3 scripts/build-sprint.py research/*.json
+Usage: python3 scripts/build-sprint.py [--check] research/sprint/r[1-5]*.json
 Validates indices and prints sprint hours per course and background (same formula as src/lib/curriculum.ts).
+Nothing is written when validation fails. With --check, nothing is written at all: the exit code is 1
+when src/data/sprint.ts is out of date with the research files.
 """
-import json, subprocess, sys, pathlib
+import json, math, subprocess, sys, pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 BUFFER = 1.15
@@ -18,12 +20,17 @@ def hv(v, bg):
     return v.get(bg, 0) if isinstance(v, dict) else (v or 0)
 
 def round5(x):
-    return max(5, round(x / 5) * 5)
+    # Math.round in JS rounds halves up; Python's round() rounds them to even.
+    return max(5, math.floor(x / 5 + 0.5) * 5)
 
 def ts(v):
     return json.dumps(v, ensure_ascii=False)
 
-def main(paths):
+def main(args):
+    check = "--check" in args
+    paths = [a for a in args if a != "--check"]
+    if not paths:
+        sys.exit(__doc__)
     raw = raw_courses()
     entries = {}
     for p in paths:
@@ -35,6 +42,9 @@ def main(paths):
                 entries[e["id"]] = e
     layers, report, errors = {}, [], []
     for cid in sorted(entries, key=lambda x: int(x[1:])):
+        if cid not in raw:
+            errors.append(f"{cid}: no such course in src/data/raw.ts")
+            continue
         e, c = entries[cid], raw[cid]
         add_res, skip_res, add_ex, skip_ex = [], [], [], []
         n_res, n_ex = len(c["res"]), len(c["ex"])
@@ -60,6 +70,10 @@ def main(paths):
             bad = [i for i in idx if not (0 <= i < n)]
             if bad:
                 errors.append(f"{cid}: sprint.{name} out of range {bad} (len {n})")
+            if len(set(idx)) != len(idx):
+                errors.append(f"{cid}: sprint.{name} repeats an index {idx}")
+        if not sp["exit"]:
+            errors.append(f"{cid}: sprint.exit is empty, so the course would count as finished before it starts")
         if sp.get("proj"):
             if not c.get("proj"):
                 errors.append(f"{cid}: sprint.proj set but course has no project")
@@ -81,16 +95,24 @@ def main(paths):
             hours[bg] = round5((learn + hv(sp["xh"], bg) + pr) * BUFFER)
         report.append((cid, hours))
     body = ",\n".join(f"  {cid}: {ts(layer)}" for cid, layer in layers.items())
-    src = (ROOT / "src/data/sprint.ts").read_text()
+    out = ROOT / "src/data/sprint.ts"
+    src = out.read_text()
     head = src.split("export const sprintLayers")[0]
-    (ROOT / "src/data/sprint.ts").write_text(head + "export const sprintLayers: Record<string, SprintLayer> = {\n" + body + ",\n};\n")
+    new = head + "export const sprintLayers: Record<string, SprintLayer> = {\n" + body + ",\n};\n"
+    stale = new != src
+    if not errors and not check:
+        out.write_text(new)
     tot = {bg: 0 for bg in ("new", "some", "dev")}
     for cid, h in report:
         print(f"{cid:4} new {h['new']:4}  some {h['some']:4}  dev {h['dev']:4}")
         for bg in tot: tot[bg] += h[bg]
     print(f"TOTAL new {tot['new']}  some {tot['some']}  dev {tot['dev']}  -> some = {tot['some']/15:.1f} weeks at 15 h/week")
     for err in errors: print("ERROR", err)
-    sys.exit(1 if errors else 0)
+    if errors:
+        print("src/data/sprint.ts was not written.")
+    elif check:
+        print("src/data/sprint.ts is out of date: run without --check to rebuild it." if stale else "src/data/sprint.ts is up to date.")
+    sys.exit(1 if errors or (check and stale) else 0)
 
 if __name__ == "__main__":
     main(sys.argv[1:])

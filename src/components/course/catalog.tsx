@@ -2,15 +2,17 @@
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Search, SearchX, X } from "lucide-react";
-import type { Course, Level } from "@/data/types";
+import type { Course, Level, Track } from "@/data/types";
 import { CourseCard } from "@/components/course-card";
-import { Button, Card, Chip, cn } from "@/components/ui";
-import { courseHours, courseProgress, courses } from "@/lib/curriculum";
+import { Button, Card, Chip, TextLink, cn } from "@/components/ui";
+import { TRACKS, courseHours, courseProgress, courses, inTrack } from "@/lib/curriculum";
 import { useProgress } from "@/lib/progress";
+import { bgName } from "./helpers";
 
 type LevelFilter = "all" | Level;
 type StatusFilter = "all" | "not-started" | "in-progress" | "completed";
 type Sort = "track" | "shortest" | "xp";
+type Filters = { q: string; level: LevelFilter; status: StatusFilter; sort: Sort };
 
 const levels: { value: LevelFilter; label: string }[] = [
   { value: "all", label: "All" },
@@ -30,24 +32,27 @@ const sorts: { value: Sort; label: string }[] = [
   { value: "xp", label: "Most XP" },
 ];
 
-/** Lower-cased text per field, built once. */
+const DEFAULT_FILTERS: Filters = { q: "", level: "all", status: "all", sort: "track" };
+
+/** Lower-cased text per field, built once. Resources keep their index so search can skip the ones the track hides. */
 const index = courses.map((c) => ({
   course: c,
   title: `${c.t} ${c.s} ${c.summary}`.toLowerCase(),
   skills: c.skills.map((x) => x.toLowerCase()),
   topics: c.topics.map((x) => x.toLowerCase()),
-  resources: c.res.map((r) => `${r.t} ${r.s}`.toLowerCase()),
+  resources: c.res.map((r, i) => ({ i, text: `${r.t} ${r.s}`.toLowerCase() })),
 }));
 
 type Match = { title: boolean; skills: number; topics: number; resources: number };
 
-/** Every term must appear somewhere in the course. Returns where it matched, or null. */
-function match(entry: (typeof index)[number], terms: string[]): Match | null {
+/** Every term must appear somewhere in the course (as shown on this track). Returns where it matched, or null. */
+function match(entry: (typeof index)[number], terms: string[], track: Track): Match | null {
   if (!terms.length) return { title: false, skills: 0, topics: 0, resources: 0 };
+  const resources = entry.resources.filter((r) => inTrack(entry.course, "resource", r.i, track)).map((r) => r.text);
   const hit = (list: string[]) => list.filter((x) => terms.some((t) => x.includes(t))).length;
-  const all = [entry.title, ...entry.skills, ...entry.topics, ...entry.resources];
+  const all = [entry.title, ...entry.skills, ...entry.topics, ...resources];
   if (!terms.every((t) => all.some((x) => x.includes(t)))) return null;
-  return { title: terms.some((t) => entry.title.includes(t)), skills: hit(entry.skills), topics: hit(entry.topics), resources: hit(entry.resources) };
+  return { title: terms.some((t) => entry.title.includes(t)), skills: hit(entry.skills), topics: hit(entry.topics), resources: hit(resources) };
 }
 
 function matchHint(m: Match) {
@@ -60,12 +65,40 @@ function matchHint(m: Match) {
   return parts.length ? `Matches ${parts.join(", ")}` : null;
 }
 
-/** Write ?q= into the address bar without a navigation, keeping any other params and the hash. */
-function writeQueryParam(q: string) {
+/** Case-insensitive lookup of a URL value in an option list; anything unknown falls back. */
+function pick<T extends string>(raw: string | null, options: { value: T }[], fallback: T): T {
+  const v = raw?.toLowerCase();
+  return options.find((o) => o.value.toLowerCase() === v)?.value ?? fallback;
+}
+
+/** Filters from ?q=&level=&status=&sort=, so a shared link, a reload or Back shows the same view. */
+function readFilters(params: { get(name: string): string | null }): Filters {
+  return {
+    q: params.get("q") ?? "",
+    level: pick(params.get("level"), levels, "all"),
+    status: pick(params.get("status"), statuses, "all"),
+    sort: pick(params.get("sort"), sorts, "track"),
+  };
+}
+
+/** Identity of a filter set as the URL stores it (a blank query is no query). */
+const filtersKey = (f: Filters) => JSON.stringify([f.q.trim() ? f.q : "", f.level, f.status, f.sort]);
+
+/**
+ * Mirror the filters into the address bar with replaceState: no history entry per keystroke, other
+ * params and the hash kept. The state argument must be null so Next.js copies its own history state
+ * and updates useSearchParams; passing window.history.state skips that, leaving the router on the old
+ * URL so a later link to the same /courses URL (sidebar, top-bar search) changed nothing on screen.
+ */
+function writeFilters(f: Filters) {
   const url = new URL(window.location.href);
-  if (q.trim()) url.searchParams.set("q", q);
-  else url.searchParams.delete("q");
-  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
+  const set = (name: string, value: string) => (value ? url.searchParams.set(name, value) : url.searchParams.delete(name));
+  set("q", f.q.trim() ? f.q : "");
+  set("level", f.level === "all" ? "" : f.level.toLowerCase());
+  set("status", f.status === "all" ? "" : f.status);
+  set("sort", f.sort === "track" ? "" : f.sort);
+  const next = `${url.pathname}${url.search}${url.hash}`;
+  if (next !== `${window.location.pathname}${window.location.search}${window.location.hash}`) window.history.replaceState(null, "", next);
 }
 
 function Select<T extends string>({ id, label, value, options, onChange, className }: { id: string; label: string; value: T; options: { value: T; label: ReactNode }[]; onChange: (v: T) => void; className?: string }) {
@@ -93,12 +126,12 @@ function Select<T extends string>({ id, label, value, options, onChange, classNa
 
 /**
  * The /courses catalog: level chips, search, status filter, sort and the course grid.
- * The search box reads and writes ?q= (the top-bar search lands here), so it sits in a
- * Suspense boundary to keep the page statically prerendered.
+ * The filters live in the URL (the top-bar search lands on ?q=), so the URL-reading part sits in a
+ * Suspense boundary to keep the page statically prerendered; the fallback is the unfiltered catalog.
  */
 export function CourseCatalog() {
   return (
-    <Suspense fallback={<Catalog urlQ={null} />}>
+    <Suspense fallback={<Catalog url={null} />}>
       <CatalogWithParams />
     </Suspense>
   );
@@ -106,46 +139,51 @@ export function CourseCatalog() {
 
 function CatalogWithParams() {
   const params = useSearchParams();
-  return <Catalog urlQ={params.get("q") ?? ""} />;
+  return <Catalog url={readFilters(params)} />;
 }
 
-/** urlQ is the ?q= value, or null when the URL isn't available yet (prerendered shell). */
-function Catalog({ urlQ }: { urlQ: string | null }) {
+/** url holds the filters in the address bar, or null in the prerendered shell (no URL yet). */
+function Catalog({ url }: { url: Filters | null }) {
   const s = useProgress();
-  const [query, setQuery] = useState(urlQ ?? "");
-  const [level, setLevel] = useState<LevelFilter>("all");
-  const [status, setStatus] = useState<StatusFilter>("all");
-  const [sort, setSort] = useState<Sort>("track");
+  const [f, setF] = useState<Filters>(url ?? DEFAULT_FILTERS);
+  const { q: query, level, status, sort } = f;
   const searchRef = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  // Keep the box in sync with ?q=. Our own writes are debounced and remembered in
-  // `written`, so only outside navigations (the top-bar search) replace what is typed.
-  const [seenQ, setSeenQ] = useState(urlQ);
-  const [written, setWritten] = useState(urlQ);
-  if (urlQ !== seenQ) {
-    setSeenQ(urlQ);
-    if (urlQ !== null && urlQ !== written) {
-      setQuery(urlQ);
-      setWritten(urlQ);
-    }
-  }
+  const latest = useRef(f);
+  useEffect(() => {
+    latest.current = f;
+  }, [f]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const updateQuery = (v: string, now = false) => {
-    setQuery(v);
-    if (urlQ === null) return;
+  // Follow the URL when something else changes it (top-bar search, a link to /courses). Our own
+  // writes are remembered in `written`, so the router catching up never replaces what is typed.
+  const urlKey = url ? filtersKey(url) : null;
+  const [seenKey, setSeenKey] = useState(urlKey);
+  const [written, setWritten] = useState(urlKey);
+  if (urlKey !== seenKey) {
+    setSeenKey(urlKey);
+    if (url && urlKey !== written) {
+      setF(url);
+      setWritten(urlKey);
+    }
+  }
+
+  /** Apply a change now; the address bar follows at once, or after a pause while typing. */
+  const update = (patch: Partial<Filters>, debounce = false) => {
+    const next = { ...f, ...patch };
+    setF(next);
+    if (!url) return;
     clearTimeout(timer.current);
     const write = () => {
-      const next = v.trim() ? v : "";
-      setWritten(next);
-      writeQueryParam(next);
+      setWritten(filtersKey(next));
+      writeFilters(next);
     };
-    if (now) write();
-    else timer.current = setTimeout(write, 250);
+    if (!debounce) write();
+    // Skip the delayed write if an outside navigation replaced the filters in the meantime.
+    else timer.current = setTimeout(() => latest.current === next && write(), 250);
   };
+  const updateQuery = (q: string, now = false) => update({ q }, !now);
 
-  const bg = s.prefs.bg;
   const terms = useMemo(() => query.toLowerCase().split(/\s+/).filter(Boolean), [query]);
 
   const rows = useMemo(
@@ -154,9 +192,9 @@ function Catalog({ urlQ }: { urlQ: string | null }) {
         const c = entry.course;
         const p = courseProgress(c, s);
         const st: StatusFilter = p.finished ? "completed" : p.started ? "in-progress" : "not-started";
-        return { course: c, order, progress: p, status: st, hours: courseHours(c, bg, s.prefs.track).total, match: match(entry, terms) };
+        return { course: c, order, progress: p, status: st, hours: courseHours(c, s.prefs.bg, s.prefs.track).total, match: match(entry, terms, s.prefs.track) };
       }),
-    [s, bg, terms],
+    [s, terms],
   );
 
   const bySearch = rows.filter((r) => r.match);
@@ -186,20 +224,28 @@ function Catalog({ urlQ }: { urlQ: string | null }) {
 
   const filtered = Boolean(query.trim()) || level !== "all" || status !== "all";
   const clear = () => {
-    updateQuery("", true);
-    setLevel("all");
-    setStatus("all");
+    update({ ...DEFAULT_FILTERS, sort });
     searchRef.current?.focus();
   };
 
   return (
     <div>
-      <div role="group" aria-label="Filter by level" className="flex flex-wrap gap-2">
-        {levels.map((o) => (
-          <Chip key={o.value} active={level === o.value} onClick={() => setLevel(o.value)} count={levelCounts[o.value] ?? 0}>
-            {o.label}
-          </Chip>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+        <div role="group" aria-label="Filter by level" className="flex flex-wrap gap-2">
+          {levels.map((o) => (
+            <Chip key={o.value} active={level === o.value} onClick={() => update({ level: o.value })} count={levelCounts[o.value] ?? 0}>
+              {o.label}
+            </Chip>
+          ))}
+        </div>
+        <p className="flex flex-wrap items-center gap-x-2 text-sm text-muted">
+          <span>
+            Hours for the <span className="font-semibold text-fg">{(TRACKS[s.prefs.track] ?? TRACKS.sprint).name.toLowerCase()}</span>, {bgName(s.prefs.bg)}
+          </span>
+          <TextLink href="/track" className="min-h-10 text-sm">
+            Change
+          </TextLink>
+        </p>
       </div>
 
       <div className="mt-5 mb-5 flex flex-col gap-3 border-b border-line pb-5 xl:flex-row xl:items-center xl:justify-between">
@@ -261,30 +307,33 @@ function Catalog({ urlQ }: { urlQ: string | null }) {
             id="course-status"
             label="Filter by status"
             value={status}
-            onChange={setStatus}
+            onChange={(v) => update({ status: v })}
             options={statuses.map((o) => ({ value: o.value, label: `${o.label} (${statusCounts[o.value] ?? 0})` }))}
             className="sm:w-48"
           />
-          <Select id="course-sort" label="Sort courses" value={sort} onChange={setSort} options={sorts} className="sm:w-44" />
+          <Select id="course-sort" label="Sort courses" value={sort} onChange={(v) => update({ sort: v })} options={sorts} className="sm:w-44" />
         </div>
       </div>
 
       {results.length ? (
-        <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-          {results.map((r) => {
-            const hint = terms.length && r.match ? matchHint(r.match) : null;
-            return (
-              <li key={r.course.id} className="flex min-w-0 flex-col gap-2">
-                <CourseCard course={r.course} className="flex-1" />
-                {hint && (
-                  <p className="flex items-center gap-1.5 px-1 text-[13px] text-muted">
-                    <Search size={13} aria-hidden /> {hint}
-                  </p>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <h2 className="sr-only">Course list</h2>
+          <ul className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {results.map((r) => {
+              const hint = terms.length && r.match ? matchHint(r.match) : null;
+              return (
+                <li key={r.course.id} className="flex min-w-0 flex-col gap-2">
+                  <CourseCard course={r.course} className="flex-1" />
+                  {hint && (
+                    <p className="flex items-center gap-1.5 px-1 text-[13px] text-muted">
+                      <Search size={13} aria-hidden /> {hint}
+                    </p>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </>
       ) : (
         <Card className="flex flex-col items-center px-6 py-12 text-center">
           <span className="grid size-12 place-items-center rounded-lg bg-surface-2 text-muted">

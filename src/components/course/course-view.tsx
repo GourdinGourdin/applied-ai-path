@@ -1,19 +1,20 @@
 "use client";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
-import { ArrowLeft, ArrowRight, ChevronRight, Clock, Hammer, Layers, ListChecks, MessageSquare, Play, RotateCcw, Timer, Zap } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, Clock, Hammer, Info, Layers, ListChecks, MessageSquare, Play, RotateCcw, Timer, Zap } from "lucide-react";
 import { courseBySlug, courseNumber, courses } from "@/data/courses";
 import type { Background, Course, Track } from "@/data/types";
 import { CourseIcon } from "@/components/course-icon";
 import { Button, Card, LevelBadge, Page, ProgressRing, TextLink, cn } from "@/components/ui";
-import { courseHours, courseProgress, courseProject, fmtDate, fmtH, hv, timeline } from "@/lib/curriculum";
+import { TRACKS, courseHours, courseProgress, courseProject, fmtDate, fmtH, hv, planCourses, timeline } from "@/lib/curriculum";
 import { useProgress, type ProgressState } from "@/lib/progress";
 import { CompletionCard } from "./certificate";
-import { bgLabel, fmtNum, fmtWeeks, scrollToEl, useHydrated } from "./helpers";
-import { Syllabus, chapterButtonId, chapterDomId, chapterStats } from "./syllabus";
+import { bgName, fmtNum, fmtWeeks, scrollToEl, useHydrated } from "./helpers";
+import { Syllabus, chapterButtonId, chapterDomId, chapterStats, type ChapterStat } from "./syllabus";
 
 type Hours = ReturnType<typeof courseHours>;
 type Progress = ReturnType<typeof courseProgress>;
+type ChapterItem = ChapterStat["items"][number];
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -21,7 +22,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 export function CourseView({ slug }: { slug: string }) {
   const course = courseBySlug(slug);
   if (!course) return null;
-  return <CourseBody course={course} />;
+  return <CourseBody key={course.id} course={course} />;
 }
 
 function CourseBody({ course }: { course: Course }) {
@@ -33,10 +34,21 @@ function CourseBody({ course }: { course: Course }) {
   const p = courseProgress(course, s);
   const stats = chapterStats(course, bg, s.done, track);
   const firstIncomplete = stats.find((c) => !c.complete)?.key ?? null;
+  const chapterItems = (key: string) => stats.find((c) => c.key === key)?.items ?? [];
 
   const n = courseNumber(course);
   const prev = courses[n - 1];
   const next = courses[n + 1];
+  // "Next" in the side panel and on the certificate follows the learner's plan (fast track skips fine-tuning).
+  const plan = planCourses(s.prefs);
+  const nextPlanned = courses.slice(n + 1).find((c) => plan.includes(c));
+
+  // Ticks on items this course shows but doesn't count (optional, other background) earn bonus XP;
+  // ticks on items the current track hides stay saved and still count toward the learner's level.
+  const items = stats.flatMap((c) => c.items);
+  const bonusXp = items.reduce((a, i) => a + (s.done[i.id] && !(i.counted && !i.optional) ? i.xp : 0), 0);
+  const shown = new Set(items.map((i) => i.id));
+  const hiddenTicks = Object.keys(s.done).filter((id) => id.startsWith(`${course.id}-`) && !shown.has(id)).length;
 
   // Accordion: the first incomplete chapter starts open. Its key is frozen once the real
   // progress is known, so finishing a chapter doesn't collapse it under the learner's cursor.
@@ -63,12 +75,12 @@ function CourseBody({ course }: { course: Course }) {
     openAndScroll(firstIncomplete);
   };
 
-  const completedAt = p.finished ? Math.max(0, ...course.exit.map((_, i) => s.done[`${course.id}-e${i}`] || 0)) : 0;
+  const completedAt = p.finished ? Math.max(0, ...chapterItems("assessment").map((i) => s.done[i.id] || 0)) : 0;
   const build = h.ex + h.pr;
 
   return (
     <Page>
-      <CourseBanner course={course} n={n} h={h} p={p} s={s} chapterCount={stats.length} hydrated={hydrated} onStart={start} />
+      <CourseBanner course={course} n={n} h={h} p={p} s={s} bonusXp={bonusXp} chapterCount={stats.length} hydrated={hydrated} onStart={start} />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-8">
         <div className="min-w-0 space-y-8">
@@ -81,19 +93,30 @@ function CourseBody({ course }: { course: Course }) {
             onToggle={toggle}
             onSetAll={setAll}
             footer={
-              <p className="mt-4 text-sm text-muted">
-                <span className="font-semibold text-fg">Hours for {bgLabel[bg].toLowerCase()}:</span> {fmtH(h.learn)} h learning + {fmtH(build)} h building + 15% buffer ={" "}
-                <span className="font-semibold text-fg">{h.total} h</span>, rounded to the nearest 5. Optional resources are not counted.
-              </p>
+              <>
+                <p className="mt-4 text-sm text-muted">
+                  <span className="font-semibold text-fg">Hours for {bgName(bg)}:</span> {fmtH(h.learn)} h learning + {fmtH(build)} h building + 15% buffer ={" "}
+                  <span className="font-semibold text-fg">{h.total} h</span>, rounded to the nearest 5. Optional resources are not counted.
+                </p>
+                {hiddenTicks > 0 && (
+                  <p className="mt-2 flex items-start gap-1.5 text-sm text-muted">
+                    <Info size={15} className="mt-0.5 shrink-0" aria-hidden />
+                    <span>
+                      {hiddenTicks === 1 ? "1 item you ticked is" : `${hiddenTicks} items you ticked are`} not part of the {(TRACKS[track] ?? TRACKS.sprint).name.toLowerCase()}, so{" "}
+                      {hiddenTicks === 1 ? "it is" : "they are"} hidden here. Ticks stay saved and their XP still counts toward your level.
+                    </span>
+                  </p>
+                )}
+              </>
             }
           />
         </div>
 
         <aside aria-label="About this course" className="min-w-0 space-y-5">
-          {p.finished && completedAt > 0 && <CompletionCard course={course} completedAt={completedAt} xpEarned={p.xpEarned} next={next} />}
-          <BuildCard course={course} bg={bg} track={track} onOpen={openAndScroll} />
-          <HoursCard course={course} h={h} bg={bg} />
-          <TrackPanel prev={prev} next={next} s={s} />
+          {p.finished && completedAt > 0 && <CompletionCard course={course} completedAt={completedAt} xpEarned={p.xpEarned} next={nextPlanned} />}
+          <BuildCard course={course} bg={bg} track={track} exercises={chapterItems("exercises")} onOpen={openAndScroll} />
+          <HoursCard h={h} bg={bg} exercises={chapterItems("exercises").length} />
+          <TrackPanel prev={prev} next={nextPlanned} skipped={nextPlanned !== next} s={s} />
         </aside>
       </div>
 
@@ -123,6 +146,7 @@ function CourseBanner({
   h,
   p,
   s,
+  bonusXp,
   chapterCount,
   hydrated,
   onStart,
@@ -132,6 +156,7 @@ function CourseBanner({
   h: Hours;
   p: Progress;
   s: ProgressState;
+  bonusXp: number;
   chapterCount: number;
   hydrated: boolean;
   onStart: () => void;
@@ -175,7 +200,7 @@ function CourseBanner({
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-fg" aria-label="Course facts">
               <MetaItem icon={<Clock size={16} />}>
                 <span>
-                  <span className="font-semibold">{h.total} h</span> <span className="text-ink-muted">for {bgLabel[s.prefs.bg].toLowerCase()}</span>
+                  <span className="font-semibold">{h.total} h</span> <span className="text-ink-muted">for {bgName(s.prefs.bg)}</span>
                 </span>
               </MetaItem>
               <MetaItem icon={<Zap size={16} />}>
@@ -212,16 +237,17 @@ function CourseBanner({
           </div>
         </div>
 
-        <ProgressCard course={course} h={h} p={p} s={s} hydrated={hydrated} />
+        <ProgressCard course={course} h={h} p={p} s={s} bonusXp={bonusXp} hydrated={hydrated} />
       </div>
     </section>
   );
 }
 
-function ProgressCard({ course, h, p, s, hydrated }: { course: Course; h: Hours; p: Progress; s: ProgressState; hydrated: boolean }) {
+function ProgressCard({ course, h, p, s, bonusXp, hydrated }: { course: Course; h: Hours; p: Progress; s: ProgressState; bonusXp: number; hydrated: boolean }) {
   const pct = Math.round(p.pct * 100);
+  const left = p.total - p.done;
   const status = p.finished ? "Completed" : p.started ? "In progress" : "Not started";
-  const sub = p.finished ? "Self-test passed" : p.started ? `${p.total - p.done} items to go` : "Tick items as you work";
+  const sub = p.finished ? "Self-test passed" : p.started ? `${left} ${left === 1 ? "item" : "items"} to go` : "Tick items as you work";
   const postponed = s.prefs.fast && course.id === "p8";
   // Dates read the clock, so they only render in the browser.
   const row = hydrated && !postponed ? timeline(s.prefs).rows.find((r) => r.course.id === course.id) : undefined;
@@ -240,7 +266,8 @@ function ProgressCard({ course, h, p, s, hydrated }: { course: Course; h: Hours;
       </div>
       <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 @xl:grid-cols-4">
         <Fact label="XP earned">
-          {fmtNum(p.xpEarned)} <span className="font-normal text-muted">/ {fmtNum(p.xpTotal)}</span>
+          {fmtNum(p.xpEarned - bonusXp)} <span className="font-normal text-muted">/ {fmtNum(p.xpTotal)}</span>
+          {bonusXp > 0 && <span className="block text-xs font-normal text-muted">+{fmtNum(bonusXp)} from optional items</span>}
         </Fact>
         <Fact label="Items done">
           {p.done} <span className="font-normal text-muted">/ {p.total}</span>
@@ -303,7 +330,7 @@ function SideHeading({ icon, children }: { icon?: ReactNode; children: ReactNode
   );
 }
 
-function BuildCard({ course, bg, track, onOpen }: { course: Course; bg: Background; track: Track; onOpen: (key: string) => void }) {
+function BuildCard({ course, bg, track, exercises, onOpen }: { course: Course; bg: Background; track: Track; exercises: ChapterItem[]; onOpen: (key: string) => void }) {
   const proj = courseProject(course, track);
   if (!proj)
     return (
@@ -311,10 +338,10 @@ function BuildCard({ course, bg, track, onOpen }: { course: Course; bg: Backgrou
         <SideHeading icon={<Hammer size={14} />}>What you&apos;ll do</SideHeading>
         <p className="mt-2 text-sm text-muted">No portfolio project in this course on your track. You finish it with short exercises:</p>
         <ul className="mt-3 space-y-2 text-sm">
-          {course.ex.map((x) => (
-            <li key={x} className="flex gap-2">
+          {exercises.map((x) => (
+            <li key={x.id} className="flex gap-2">
               <span className="mt-[7px] size-1.5 shrink-0 rounded-full bg-fg" aria-hidden />
-              {x}
+              {x.label}
             </li>
           ))}
         </ul>
@@ -333,7 +360,7 @@ function BuildCard({ course, bg, track, onOpen }: { course: Course; bg: Backgrou
           <Clock size={14} aria-hidden /> {fmtH(hv(proj.h, bg))} h
         </span>
         <span className="inline-flex items-center gap-1">
-          <ListChecks size={14} aria-hidden /> {proj.a.length} acceptance criteria
+          <ListChecks size={14} aria-hidden /> {proj.a.length} acceptance {proj.a.length === 1 ? "criterion" : "criteria"}
         </span>
       </div>
       <Button variant="secondary" size="sm" className="mt-4 h-10 w-full" onClick={() => onOpen("project")}>
@@ -343,25 +370,26 @@ function BuildCard({ course, bg, track, onOpen }: { course: Course; bg: Backgrou
   );
 }
 
-function HoursCard({ course, h, bg }: { course: Course; h: Hours; bg: Background }) {
+function HoursCard({ h, bg, exercises }: { h: Hours; bg: Background; exercises: number }) {
   const buffer = Math.max(0, h.total - h.learn - h.ex - h.pr);
-  const sum = h.learn + h.ex + h.pr + buffer || 1;
   const rows: { label: string; sub: string; value: number; mark: string }[] = [
     { label: "Learn", sub: "core resources", value: h.learn, mark: "bg-fg" },
-    { label: "Exercises", sub: `${course.ex.length} builds`, value: h.ex, mark: "bg-muted" },
+    { label: "Exercises", sub: `${exercises} ${exercises === 1 ? "build" : "builds"}`, value: h.ex, mark: "bg-muted" },
     ...(h.pr > 0 ? [{ label: "Project", sub: "portfolio piece", value: h.pr, mark: "bg-line-strong" }] : []),
-    { label: "Buffer", sub: "15% for review", value: buffer, mark: "bg-surface-3" },
+    { label: "Buffer", sub: "15% plus rounding", value: buffer, mark: "bg-surface-3" },
   ];
   return (
     <Card className="p-5">
       <SideHeading icon={<Timer size={14} />}>Hours breakdown</SideHeading>
       <p className="mt-2 text-sm text-muted">
-        For <span className="font-semibold text-fg">{bgLabel[bg].toLowerCase()}</span>
+        For <span className="font-semibold text-fg">{bgName(bg)}</span>
       </p>
       <div className="mt-3 flex h-2 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden>
-        {rows.map((r) => (
-          <span key={r.label} className={cn("h-full", r.mark)} style={{ width: `${(r.value / sum) * 100}%` }} />
-        ))}
+        {rows
+          .filter((r) => r.value > 0)
+          .map((r) => (
+            <span key={r.label} className={cn("h-full min-w-0 basis-0", r.mark)} style={{ flexGrow: r.value }} />
+          ))}
       </div>
       <dl className="mt-3 divide-y divide-line text-sm">
         {rows.map((r) => (
@@ -399,7 +427,7 @@ function TrackCard({ course, label, meta }: { course: Course; label: string; met
   );
 }
 
-function TrackPanel({ prev, next, s }: { prev?: Course; next?: Course; s: ProgressState }) {
+function TrackPanel({ prev, next, skipped, s }: { prev?: Course; next?: Course; skipped: boolean; s: ProgressState }) {
   return (
     <section aria-labelledby="track-panel-title" className="rounded-lg bg-surface-2 p-4">
       <h2 id="track-panel-title" className="eyebrow">
@@ -415,7 +443,7 @@ function TrackPanel({ prev, next, s }: { prev?: Course; next?: Course; s: Progre
           </div>
         )}
         {next ? (
-          <TrackCard course={next} label="Next course" meta={`${courseHours(next, s.prefs.bg, s.prefs.track).total} h · ${next.level}`} />
+          <TrackCard course={next} label={skipped ? "Next in your plan" : "Next course"} meta={`${courseHours(next, s.prefs.bg, s.prefs.track).total} h · ${next.level}`} />
         ) : (
           <Link href="/practice" className="group flex min-h-11 items-center gap-3 rounded-lg border border-line bg-surface p-3 transition-[border-color,box-shadow] hover:border-line-strong hover:shadow-lift">
             <span className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-2" aria-hidden>
@@ -431,7 +459,7 @@ function TrackPanel({ prev, next, s }: { prev?: Course; next?: Course; s: Progre
       </div>
       <div className="mt-4 border-t border-line-strong/60 pt-3">
         <p className="text-[13px] text-muted">
-          Your plan: {s.prefs.hpw} h a week · {bgLabel[s.prefs.bg].toLowerCase()}
+          Your plan: {s.prefs.hpw} h a week · {bgName(s.prefs.bg)}
           {s.prefs.fast ? " · fast track" : ""}
         </p>
         <TextLink href="/track" className="mt-1 min-h-10 text-sm">

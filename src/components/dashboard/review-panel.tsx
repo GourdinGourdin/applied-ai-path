@@ -95,7 +95,9 @@ export function ReviewPanel({ s, course }: { s: ProgressState; course?: Course }
         </ul>
       ) : (
         <p className="mt-4 rounded-lg border border-line bg-surface p-4 text-[15px] text-muted">
-          You know every interview question and the track is done. Browse the bank any time to stay sharp.
+          {course
+            ? `You know every interview question and have done every exercise in course ${pad2(courseNumber(course))}. Finish the rest of the course to move on.`
+            : "You know every interview question and the track is done. Browse the bank any time to stay sharp."}
         </p>
       )}
     </section>

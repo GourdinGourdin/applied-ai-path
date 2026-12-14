@@ -8,7 +8,6 @@ import { Pill, cn } from "@/components/ui";
 
 export type Rating = "know" | "review";
 export type Status = Rating | "new";
-export type PracticeQuestion = (typeof allQuestions)[number];
 
 export const ALL = "All";
 export const categories = questionBank.map((g) => ({ name: g.category, count: g.questions.length }));

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowUp, Check, Dices, ListOrdered, Pause, Play, RotateCcw, Timer } from "lucide-react";
 import { Button, Card, Eyebrow, Pill, SectionTitle, cn } from "@/components/ui";
 import { designPrompts } from "@/data/content";
@@ -38,6 +38,7 @@ export function DesignPractice() {
   const timer = useCountdown(TOTAL_MS);
   const selectId = useId();
   const clockLabelId = useId();
+  const controlsRef = useRef<HTMLDivElement>(null);
 
   const { status, elapsed, remaining } = timer;
   const done = status === "done";
@@ -52,9 +53,11 @@ export function DesignPractice() {
   useEffect(() => {
     if (status !== "running") return;
     const prev = document.title;
-    document.title = `${clock} left · Mock interview`;
+    const ours = `${clock} left · Mock interview`;
+    document.title = ours;
     return () => {
-      document.title = prev;
+      // After a client-side navigation the next page has already set its own title: leave it alone.
+      if (document.title === ours) document.title = prev;
     };
   }, [status, clock]);
 
@@ -74,6 +77,12 @@ export function DesignPractice() {
       setChoice(i);
       setPromptIndex(i);
     }
+  };
+
+  // Reset disables itself, so hand focus to the Start button that takes its place as the next action.
+  const resetTimer = () => {
+    timer.reset();
+    requestAnimationFrame(() => controlsRef.current?.querySelector("button")?.focus());
   };
 
   const practice = (i: number) => {
@@ -184,7 +193,7 @@ export function DesignPractice() {
                 )}
               </div>
 
-              <div className="mt-5 flex flex-wrap gap-2">
+              <div ref={controlsRef} className="mt-5 flex flex-wrap gap-2">
                 {/* One button that swaps between start and pause, so keyboard focus stays put. */}
                 {status === "running" ? (
                   <Button variant="inverse" onClick={timer.pause} className="min-w-32">
@@ -199,7 +208,7 @@ export function DesignPractice() {
                     <Play size={16} aria-hidden /> {status === "paused" ? "Resume" : "Start"}
                   </Button>
                 )}
-                <Button variant="inverse" onClick={timer.reset} disabled={status === "idle"}>
+                <Button variant="inverse" onClick={resetTimer} disabled={status === "idle"}>
                   <RotateCcw size={16} aria-hidden /> Reset
                 </Button>
               </div>

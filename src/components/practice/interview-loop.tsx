@@ -7,7 +7,8 @@ export function InterviewLoop() {
   const n = interviewLoop.length;
   return (
     <Card className="p-5 sm:p-6">
-      <ol className="xl:grid xl:grid-cols-6">
+      {/* Columns follow the data; the template only applies once xl turns the list into a grid. */}
+      <ol className="xl:grid" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
         {interviewLoop.map((step, i) => {
           const last = i === n - 1;
           return (

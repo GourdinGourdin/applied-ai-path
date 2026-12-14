@@ -23,7 +23,7 @@ export const portfolio = [
   { name: "Ops agent + MCP server", courseId: "p6", blurb: "A domain agent with its own MCP server, budgets, human approval and agent evals.", sprintBlurb: "A focused agent on your own MCP server, with step budgets, approval for writes and a task-success eval.", stack: ["MCP", "Claude Agent SDK", "Tracing"] },
   { name: "Production hardening", courseId: "p7", blurb: "Auth, rate limits, guardrails, dashboards and real users on your flagship project.", stack: ["LiteLLM", "OpenTelemetry", "k6"] },
   { name: "Small model, big win", courseId: "p8", blurb: "A LoRA fine-tune of a small open model that matches a frontier prompt at a fraction of the cost.", stack: ["Unsloth", "vLLM", "Hugging Face"] },
-  { name: "Design doc + portfolio", courseId: "p10", blurb: "A senior-grade design doc and a portfolio a recruiter understands in two minutes.", sprintBlurb: "One GenAI design doc and a portfolio page that explains your three sprint projects in two minutes.", stack: ["Excalidraw", "Loom", "Blog"] },
+  { name: "Design doc + portfolio", courseId: "p10", blurb: "A senior-grade design doc and a portfolio a recruiter understands in two minutes.", sprintBlurb: "One GenAI design doc and a portfolio page that explains your sprint projects in two minutes.", stack: ["Excalidraw", "Loom", "Blog"] },
 ];
 
 export const interviewLoop = [
@@ -78,7 +78,7 @@ export interface Program {
 export const programs: { tier: string; blurb: string; items: Program[] }[] = [
   {
     tier: "Free, structured",
-    blurb: "Enough on their own. Use them as the backbone of the phases they cover.",
+    blurb: "Enough on their own. Use them as the backbone of the courses they cover.",
     items: [
       { name: "LLM Zoomcamp", url: "https://github.com/DataTalksClub/llm-zoomcamp", by: "DataTalks.Club", note: "RAG, vector search, agents, evals, monitoring. The 2026 cohort ran June–September; the next one (graded homework, certificate) isn't announced yet.", price: "Free", dates: "Self-paced any time" },
       { name: "Hugging Face courses", url: "https://huggingface.co/learn", by: "Hugging Face", note: "LLM, Agents, MCP and fine-tuning courses, several with certificates.", price: "Free", dates: "Self-paced" },

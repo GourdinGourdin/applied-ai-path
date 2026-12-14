@@ -54,9 +54,11 @@ export function useCountdown(totalMs: number) {
     },
     pause() {
       if (status !== "running" || startedAt === null) return;
-      setBanked(Math.min(totalMs, banked + Date.now() - startedAt));
+      const b = Math.min(totalMs, banked + Math.max(0, Date.now() - startedAt));
+      setBanked(b);
       setStartedAt(null);
-      setStatus("paused");
+      // Time can run out between throttled ticks (background tab), so pausing at zero finishes instead.
+      setStatus(b >= totalMs ? "done" : "paused");
     },
     reset() {
       setStatus("idle");

@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { Logo, ThemeToggle } from "@/components/app-shell";
 import { Button } from "@/components/ui";
@@ -17,11 +17,15 @@ const links = [
 export function LandingHeader() {
   const [open, setOpen] = useState(false);
   const menuId = useId();
+  const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Escape") return;
+      setOpen(false);
+      // Focus may be on a link inside the menu, which is about to be hidden.
+      toggleRef.current?.focus();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -51,6 +55,7 @@ export function LandingHeader() {
             </Button>
           </span>
           <button
+            ref={toggleRef}
             type="button"
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
@@ -69,13 +74,15 @@ export function LandingHeader() {
               {l.label}
             </Link>
           ))}
-          <div className="mt-3 grid gap-2 border-t border-line pt-3 sm:grid-cols-2 md:hidden">
+          <div className="mt-3 grid gap-2 border-t border-line pt-3 md:hidden">
             <Button href="/courses" variant="secondary">
               Browse courses
             </Button>
-            <Button href="/dashboard" className="sm:hidden">
-              Start learning <ArrowRight size={16} aria-hidden />
-            </Button>
+            <span className="contents sm:hidden">
+              <Button href="/dashboard">
+                Start learning <ArrowRight size={16} aria-hidden />
+              </Button>
+            </span>
           </div>
         </nav>
       </div>

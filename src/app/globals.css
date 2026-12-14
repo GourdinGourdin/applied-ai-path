@@ -31,46 +31,49 @@
   --accent-soft: #dce7fd;
 
   --link: #2251c9;
-  --ok: #17804a;
+  --ok: #147443;
   --ok-soft: #d8efdf;
-  --warn: #b45309;
+  --warn: #a14a07;
   --bad: #c2362b;
   --focus: #2251c9;
 
   --shadow-card: 0 1px 0 rgba(20, 35, 58, 0.04), 0 1px 2px rgba(20, 35, 58, 0.05);
   --shadow-lift: 0 10px 24px -12px rgba(20, 35, 58, 0.28);
 }
-.dark {
-  --bg: #0c1726;
-  --surface: #122035;
-  --surface-2: #182a43;
-  --surface-3: #203553;
-  --line: #22385a;
-  --line-strong: #345077;
-  --fg: #ecf1f8;
-  --muted: #9cabc0;
+/* Screen only: printing always uses the paper palette, so dark-theme learners still get a legible page. */
+@media not print {
+  .dark {
+    --bg: #0c1726;
+    --surface: #122035;
+    --surface-2: #182a43;
+    --surface-3: #203553;
+    --line: #22385a;
+    --line-strong: #345077;
+    --fg: #ecf1f8;
+    --muted: #9cabc0;
 
-  --ink: #07101d;
-  --ink-2: #101f35;
-  --ink-3: #1b2f4d;
-  --ink-fg: #ecf1f8;
-  --ink-muted: #93a3b9;
+    --ink: #07101d;
+    --ink-2: #101f35;
+    --ink-3: #1b2f4d;
+    --ink-fg: #ecf1f8;
+    --ink-muted: #93a3b9;
 
-  --accent: #5b9bff;
-  --accent-hover: #78aeff;
-  --accent-ink: #0c1726;
-  --accent-text: #8fbaff;
-  --accent-soft: #172c4f;
+    --accent: #5b9bff;
+    --accent-hover: #78aeff;
+    --accent-ink: #0c1726;
+    --accent-text: #8fbaff;
+    --accent-soft: #172c4f;
 
-  --link: #8fb0ff;
-  --ok: #4cc785;
-  --ok-soft: #12352a;
-  --warn: #f0a548;
-  --bad: #ff7b6e;
-  --focus: #8fb0ff;
+    --link: #8fb0ff;
+    --ok: #4cc785;
+    --ok-soft: #12352a;
+    --warn: #f0a548;
+    --bad: #ff7b6e;
+    --focus: #8fb0ff;
 
-  --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.25);
-  --shadow-lift: 0 14px 30px -14px rgba(0, 0, 0, 0.6);
+    --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.25);
+    --shadow-lift: 0 14px 30px -14px rgba(0, 0, 0, 0.6);
+  }
 }
 
 @theme inline {
@@ -97,12 +100,6 @@
   --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
-  /* Legacy aliases so older markup keeps working while pages migrate. Do not use in new code. */
-  --color-brand: var(--accent);
-  --color-brand-ink: var(--accent-ink);
-  --color-side: var(--ink);
-  --color-side-fg: var(--ink-muted);
-  --color-side-active: var(--ink-2);
 
   --font-sans: var(--font-figtree), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, Menlo, monospace;
@@ -110,28 +107,42 @@
   --shadow-lift: var(--shadow-lift);
 }
 
-html {
-  color-scheme: light;
-  scroll-padding-top: 88px;
-}
-html.dark {
-  color-scheme: dark;
-}
-body {
-  background: var(--bg);
-  color: var(--fg);
-  font-family: var(--font-sans);
-  font-feature-settings: "ss01", "tnum" 0;
-  -webkit-font-smoothing: antialiased;
-}
-:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
-::selection {
-  background: var(--accent-soft);
-  color: var(--fg);
+/* In the base layer so utilities (rounded-*, outline-*, focus-visible:*) can still override these. */
+@layer base {
+  html {
+    color-scheme: light;
+    /* Clears the 64px sticky top bar when jumping to #anchors or scrolling focus into view. */
+    scroll-padding-top: 88px;
+  }
+  @media not print {
+    html.dark {
+      color-scheme: dark;
+    }
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "tnum" 0;
+    -webkit-font-smoothing: antialiased;
+  }
+  /* Outlines follow each element's own border-radius, so none is forced here. */
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  /*
+   * The blue ring is too dark on navy (about 2.3:1 in the paper theme), so focusable things inside ink
+   * surfaces get the light ink text colour. Descendants only: an ink-filled control itself sits on paper.
+   */
+  .ink-lines :focus-visible,
+  .bg-ink :focus-visible {
+    --focus: var(--ink-fg);
+  }
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--fg);
+  }
 }
 
 /* Small uppercase label above titles ("COURSE", "CAREER TRACK"). */
@@ -150,16 +161,26 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
 
 @media print {
+  html,
   body {
     background: #fff;
+  }
+  /* Keep ink banners, fills and progress bars as they look on screen: without this, cream text on an unprinted navy banner disappears. */
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

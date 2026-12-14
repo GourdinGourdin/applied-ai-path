@@ -1,25 +1,18 @@
 "use client";
 // Small helpers shared by the dashboard widgets.
 import Link from "next/link";
-import { useSyncExternalStore, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { courseById } from "@/data/courses";
 import type { ItemKind, Resource } from "@/data/types";
 import { fmtH, parseDay } from "@/lib/curriculum";
 import { Card, cn } from "@/components/ui";
 
-const noopSubscribe = () => () => {};
-
 /**
- * False during the server prerender and hydration, true afterwards.
+ * False during the server prerender and hydration, true afterwards; re-renders at midnight.
  * Anything that reads the clock or localStorage renders only once this is true.
  */
-export const useHydrated = () =>
-  useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
+export { useHydrated } from "@/components/track/hooks";
 
 export const kindLabel: Record<ItemKind, string> = {
   topic: "Concept",

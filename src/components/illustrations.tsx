@@ -1,5 +1,5 @@
 /*
- * Flat, geometric banner illustrations for ink (navy) backgrounds. Decorative only (aria-hidden by PageHero).
+ * Flat, geometric banner illustrations for ink (navy) backgrounds. Decorative only, so every one is aria-hidden.
  * Palette: blue accent, cream, soft blue, green. Strokes are hairlines; no gradients or glows.
  */
 const A = "var(--accent)";
@@ -17,7 +17,7 @@ export function ArtLayers({ size = 168 }: { size?: number }) {
     </g>
   );
   return (
-    <svg width={size} height={size} viewBox="0 0 168 168" fill="none">
+    <svg width={size} height={size} viewBox="0 0 168 168" fill="none" aria-hidden>
       {layer(52, BLUE, 0.9)}
       {layer(30, CREAM)}
       {layer(8, A)}
@@ -36,7 +36,7 @@ export function ArtLoop({ size = 168 }: { size?: number }) {
     </g>
   );
   return (
-    <svg width={size} height={size} viewBox="0 0 168 168" fill="none">
+    <svg width={size} height={size} viewBox="0 0 168 168" fill="none" aria-hidden>
       <circle cx="84" cy="84" r="54" stroke={LINE} strokeWidth="1.5" strokeDasharray="4 6" />
       <path d="M120 44 a54 54 0 0 1 18 30" stroke={CREAM} strokeWidth="2" strokeLinecap="round" />
       <path d="M134 68 l4 7 l6 -6" stroke={CREAM} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -54,7 +54,7 @@ export function ArtLoop({ size = 168 }: { size?: number }) {
 /** Two flashcards, one flipped. */
 export function ArtCards({ size = 168 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 168 168" fill="none">
+    <svg width={size} height={size} viewBox="0 0 168 168" fill="none" aria-hidden>
       <g transform="rotate(-10 70 90)">
         <rect x="22" y="44" width="92" height="64" rx="8" fill="rgba(255,255,255,.12)" stroke={LINE} />
         <rect x="34" y="60" width="50" height="6" rx="3" fill={LINE} />
@@ -77,7 +77,7 @@ export function ArtCards({ size = 168 }: { size?: number }) {
 export function ArtBlueprint({ size = 168 }: { size?: number }) {
   const box = (x: number, y: number, w: number, fill: string) => <rect x={x} y={y} width={w} height="30" rx="6" fill={fill} />;
   return (
-    <svg width={size} height={size} viewBox="0 0 168 168" fill="none">
+    <svg width={size} height={size} viewBox="0 0 168 168" fill="none" aria-hidden>
       <path d="M0 40 H168 M0 84 H168 M0 128 H168 M40 0 V168 M84 0 V168 M128 0 V168" stroke="rgba(255,255,255,.06)" />
       {box(14, 26, 48, "rgba(255,255,255,.14)")}
       {box(106, 26, 48, "rgba(255,255,255,.14)")}
@@ -99,7 +99,7 @@ export function ArtBlocks({ size = 168 }: { size?: number }) {
     </g>
   );
   return (
-    <svg width={size} height={size} viewBox="0 0 168 168" fill="none">
+    <svg width={size} height={size} viewBox="0 0 168 168" fill="none" aria-hidden>
       {cube(20, 92, BLUE)}
       {cube(76, 92, CREAM)}
       {cube(48, 50, A)}
@@ -119,7 +119,7 @@ export function ArtShelf({ size = 168 }: { size?: number }) {
     [94, 74, GREEN],
   ];
   return (
-    <svg width={size} height={size} viewBox="0 0 168 168" fill="none">
+    <svg width={size} height={size} viewBox="0 0 168 168" fill="none" aria-hidden>
       {spines.map(([x, h, c]) => (
         <rect key={x} x={x} y={130 - h} width="15" height={h} rx="2" fill={c} />
       ))}
@@ -132,7 +132,7 @@ export function ArtShelf({ size = 168 }: { size?: number }) {
 /** Path up a summit with a flag: the whole journey (dashboard, landing). */
 export function ArtSummit({ size = 168 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 168 168" fill="none">
+    <svg width={size} height={size} viewBox="0 0 168 168" fill="none" aria-hidden>
       <path d="M8 146 L70 48 L104 100 L120 78 L160 146 Z" fill="rgba(255,255,255,.12)" />
       <path d="M70 48 L84 70 L74 66 L64 74 L58 67 Z" fill={CREAM} />
       <path d="M24 140 C60 132 52 112 80 104 C104 98 92 80 70 60" stroke={A} strokeWidth="2.5" strokeLinecap="round" strokeDasharray="1 7" />

@@ -1,8 +1,8 @@
 "use client";
 import { Award, Check, Flame, FolderGit2, Footprints, Lock, MessageSquare, Zap, type LucideIcon } from "lucide-react";
-import type { Course } from "@/data/types";
+import type { Course, Track } from "@/data/types";
 import { courseNumber } from "@/data/courses";
-import { allQuestions, courseProgress, courses, isFinished, totalXp } from "@/lib/curriculum";
+import { allQuestions, courseProgress, courses, inTrack, isDone, isFinished, totalXp } from "@/lib/curriculum";
 import type { ProgressState } from "@/lib/progress";
 import { CourseIcon } from "@/components/course-icon";
 import { SectionTitle, cn } from "@/components/ui";
@@ -19,12 +19,18 @@ interface Badge {
   course?: Course;
 }
 
+/** Every acceptance criterion of a course project ticked, as the project stands in this track (the sprint keeps a subset). */
+function projectComplete(c: Course, s: ProgressState, track: Track) {
+  const ids = (c.proj?.a ?? []).flatMap((_, i) => (inTrack(c, "project", i, track) ? [`${c.id}-a${i}`] : []));
+  return ids.length > 0 && ids.every((id) => isDone(s, id));
+}
+
 /** Milestones and course certificates derived purely from progress, shown as small chips. */
 export function Achievements({ s }: { s: ProgressState }) {
   const xp = totalXp(s);
   const best = bestStreak(s.xpLog);
   const known = allQuestions.filter((q) => s.practice[q.id] === "know").length;
-  const projectDone = courses.some((c) => c.proj && c.proj.a.every((_, i) => s.done[`${c.id}-a${i}`]));
+  const projectDone = courses.some((c) => projectComplete(c, s, s.prefs.track) || projectComplete(c, s, "full"));
   const ticked = Object.keys(s.done).length;
 
   const milestones: Badge[] = [

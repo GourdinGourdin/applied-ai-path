@@ -4,7 +4,7 @@ import { Card, Eyebrow, cn } from "@/components/ui";
 import { TOTAL_MIN, stages } from "./framework";
 
 /** Neutral tones that alternate along the bar. The active stage is the only accent. */
-export const stageTones = [
+const stageTones = [
   "bg-ink text-ink-fg",
   "bg-ink-3 text-ink-fg dark:bg-line-strong",
   "bg-ink-2 text-ink-fg dark:bg-surface-3",

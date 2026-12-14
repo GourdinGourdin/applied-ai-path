@@ -6,6 +6,7 @@ import { ArtSummit } from "@/components/illustrations";
 import { Button, Card, Eyebrow, Pill, SectionTitle, TextLink, cn } from "@/components/ui";
 import { courseById, courseNumber } from "@/data/courses";
 import { portfolio, roles } from "@/data/content";
+import { TRACKS } from "@/lib/curriculum";
 import { DEFAULT_HPW, facts, fmt } from "./facts";
 import { TrackGrid } from "./track-grid";
 
@@ -257,8 +258,12 @@ export function FaqSection() {
       q: "Is it free?",
       a: (
         <>
-          Yes. The platform is free and needs no account. {facts.freeResources} of the {facts.resources} linked resources are free; paid and freemium ones are labelled so you can
-          choose. Expect to spend a little on model API credits while you build, and set hard spending limits in each provider&apos;s console (course 0 shows you how).
+          Yes. The platform is free and needs no account.{" "}
+          {facts.sprintFreeResources === facts.sprintResources
+            ? `Every resource on the ${TRACKS.sprint.name} is free, as are ${facts.freeResources} of the ${facts.resources} linked resources overall.`
+            : `${facts.freeResources} of the ${facts.resources} linked resources are free.`}{" "}
+          Paid and freemium ones are labelled so you can choose. Expect to spend a little on model API credits while you build, and set hard spending limits in each
+          provider&apos;s console (course 0 shows you how).
         </>
       ),
     },
@@ -278,7 +283,7 @@ export function FaqSection() {
       q: "How long does it take?",
       a: (
         <>
-          Two tracks share the same courses. The 3-month sprint is about {fmt(facts.sprintHoursByBg.some)} hours if you can already code a little (
+          Two tracks share the same courses. The {TRACKS.sprint.name} is about {fmt(facts.sprintHoursByBg.some)} hours if you can already code a little (
           {fmt(facts.sprintHoursByBg.new)} if you&apos;re new to programming, {fmt(facts.sprintHoursByBg.dev)} if you&apos;re a developer): about {facts.sprintWeeks} weeks at{" "}
           {DEFAULT_HPW} hours a week. The full program goes deeper: about {fmt(hoursByBg.some)} hours, roughly {facts.monthsAtDefault} months. Use the{" "}
           <Link href="/track" className={inlineLink}>

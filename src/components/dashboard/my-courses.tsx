@@ -20,7 +20,7 @@ export function MyCourses({ s }: { s: ProgressState }) {
     <section aria-labelledby="my-courses-title">
       <SectionTitle
         icon={<History size={22} className="text-muted" aria-hidden />}
-        title={<span id="my-courses-title">{inProgress.length ? "Pick up where you left off" : "Start your next course"}</span>}
+        title={<span id="my-courses-title">{inProgress.length ? "Pick up where you left off" : list.length ? "Start your next course" : "Your courses"}</span>}
         subtitle={inProgress.length ? `${inProgress.length} in progress${finished ? ` · ${finished} completed` : ""}` : finished ? `${finished} completed` : undefined}
         action={
           <TextLink href="/courses" className="min-h-10">
@@ -67,7 +67,7 @@ export function MyCourses({ s }: { s: ProgressState }) {
         </Card>
       ) : (
         <Card className="flex items-center gap-3 p-5 text-[15px] text-muted">
-          <CheckCircle2 size={18} className="shrink-0 text-ok" aria-hidden /> Every course is complete. Open any of them from the catalog to review.
+          <CheckCircle2 size={18} className="shrink-0 text-ok" aria-hidden /> Every course in your plan is complete. Open any of them from the catalog to review.
         </Card>
       )}
     </section>
