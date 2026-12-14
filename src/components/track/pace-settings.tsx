@@ -115,7 +115,7 @@ export function PaceSettings() {
               )}
             </div>
             <p id="pace-start-hint" className="mt-2 text-[13px] text-muted">
-              {prefs.start ? "Fixed start date. Your plan is counted from this day." : "Starts today. Leave it like this and the plan always counts from today."}
+              {prefs.start ? "Fixed start date. Your original plan counts from this day; whatever is left is planned from today." : "Starts today. Leave it like this and the plan always counts from today."}
             </p>
           </div>
 

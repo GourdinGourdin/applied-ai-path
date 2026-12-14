@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { CalendarRange, SlidersHorizontal } from "lucide-react";
 import { courseNumber } from "@/data/courses";
-import { courseProgress, currentCourse, fmtDate, fmtMonth, parseDay, timeline, todayKey } from "@/lib/curriculum";
+import { courseProgress, currentCourse, fmtDate, fmtMonth, parseDay, slipLabel, timeline, todayKey } from "@/lib/curriculum";
 import { useProgress, type ProgressState } from "@/lib/progress";
 import { Card, cn } from "@/components/ui";
 import { useHydrated } from "./hooks";
@@ -37,7 +37,7 @@ const nn = (n: number) => String(n).padStart(2, "0");
 export function TrackTimeline() {
   const s = useProgress();
   const hydrated = useHydrated();
-  const tl = hydrated ? timeline(s.prefs) : null;
+  const tl = hydrated ? timeline(s.prefs, undefined, s) : null;
   return (
     <Card>
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
@@ -49,7 +49,7 @@ export function TrackTimeline() {
           <p className="mt-0.5 text-sm text-muted">
             {tl ? (
               <>
-                {fmtDate(tl.start)} to {fmtDate(tl.end)} at {s.prefs.hpw} h a week
+                {fmtDate(tl.from)} to {fmtDate(tl.end)} at {s.prefs.hpw} h a week{tl.complete ? "" : ", planned from today"}
               </>
             ) : (
               <Skel w={240} h={14} />
@@ -80,25 +80,27 @@ function GanttSkeleton() {
 }
 
 function Gantt({ s }: { s: ProgressState }) {
-  const tl = timeline(s.prefs);
+  const tl = timeline(s.prefs, undefined, s);
   const cur = currentCourse(s);
-  const total = Math.max(1, tl.totalHours);
-  const t0 = tl.start.getTime();
-  const span = Math.max(1, tl.end.getTime() - t0);
+  const today = parseDay(todayKey());
+  // Bars sit on real dates: done work where it happened, the rest planned from today.
+  const t0 = tl.from.getTime();
+  const tEnd = Math.max(tl.end.getTime(), today.getTime());
+  const span = Math.max(1, tEnd - t0);
   const pos = (d: Date) => (d.getTime() - t0) / span;
 
-  const today = parseDay(todayKey());
   const todayPos = pos(today);
   const showToday = todayPos >= 0 && todayPos <= 1;
   const applyRow = tl.rows.find((r) => r.course.id === "p9");
-  const applyPos = applyRow ? applyRow.startHour / total : null;
-  const ticks = monthTicks(tl.start, tl.end).map((d) => ({ d, p: pos(d) }));
+  const applyPos = applyRow ? pos(applyRow.start) : null;
+  const ticks = monthTicks(tl.from, new Date(tEnd)).map((d) => ({ d, p: pos(d) }));
+  const slip = slipLabel(tl.slipDays);
 
   const rows = tl.rows.map((r) => {
     const status = courseStatus(r.course, s, cur);
     const prog = courseProgress(r.course, s);
-    const left = r.startHour / total;
-    const width = r.hours / total;
+    const left = pos(r.start);
+    const width = Math.max(0, pos(r.end) - left);
     const endFrac = left + width;
     const side: "right" | "left" = 1 - endFrac >= 0.2 || left < 0.2 ? "right" : "left";
     return { ...r, status, prog, left, width, endFrac, side, isCurrent: cur?.id === r.course.id };
@@ -224,10 +226,14 @@ function Gantt({ s }: { s: ProgressState }) {
         )}
       </ul>
 
-      {(todayPos < 0 || todayPos > 1 || s.prefs.fast) && (
+      {(todayPos < 0 || slip || s.prefs.fast) && (
         <div className="mt-4 space-y-1 rounded-md border border-line bg-surface-2 px-4 py-3 text-sm">
           {todayPos < 0 && <p>Your plan starts on {fmtDate(tl.start)}, so there is no today line yet.</p>}
-          {todayPos > 1 && <p>Your planned finish date has passed. Move the start date or add hours a week to re-plan.</p>}
+          {slip && (
+            <p>
+              You&apos;re {slip} (finish {fmtDate(tl.plannedEnd)}). {tl.slipDays > 0 ? "Add hours a week to catch up, or keep going at your own pace." : "Nice work."}
+            </p>
+          )}
           {s.prefs.fast && <p>Fine-tuning is postponed and left out of this timeline. Turn off fast track to add it back.</p>}
         </div>
       )}

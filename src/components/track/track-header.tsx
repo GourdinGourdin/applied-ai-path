@@ -1,7 +1,7 @@
 "use client";
 import { ArrowRight, CircleCheck, SlidersHorizontal } from "lucide-react";
 import { courseById, courseNumber } from "@/data/courses";
-import { TRACKS, courses, courseProgress, currentCourse, fmtDate, timeline } from "@/lib/curriculum";
+import { TRACKS, courses, courseProgress, currentCourse, fmtDate, parseDay, slipLabel, timeline, todayKey } from "@/lib/curriculum";
 import { useProgress } from "@/lib/progress";
 import { ArtLayers } from "@/components/illustrations";
 import { Button, Card, PageHero, ProgressBar } from "@/components/ui";
@@ -62,18 +62,31 @@ export function TrackHero() {
   );
 }
 
+const weeksLeft = (w: number) => {
+  const n = Math.max(1, Math.ceil(w));
+  return `${n} ${n === 1 ? "week" : "weeks"} left`;
+};
+
 /** Five key figures of the learner's live plan, plus overall progress. Clock-dependent values wait for hydration. */
 export function KeyFigures() {
   const s = useProgress();
   const hydrated = useHydrated();
-  const tl = hydrated ? timeline(s.prefs) : null;
+  const tl = hydrated ? timeline(s.prefs, undefined, s) : null;
   const tp = trackProgress(s);
   const applyCourse = courseById("p9");
 
   const figures: { label: string; value?: string; sub?: string }[] = [
     { label: "Total time", value: tl ? `${tl.totalHours} h` : undefined, sub: tl ? `At ${s.prefs.hpw} h a week` : undefined },
-    { label: "Duration", value: tl ? `${Math.ceil(tl.weeks)} weeks` : undefined, sub: tl ? monthsLabel(tl.months) : undefined },
-    { label: "Projected finish", value: tl ? fmtDate(tl.end) : undefined, sub: tl ? `Starting ${fmtDate(tl.start)}` : undefined },
+    {
+      label: "Duration",
+      value: tl ? `${Math.ceil(tl.weeks)} weeks` : undefined,
+      sub: tl ? (tl.complete ? "Track complete" : tl.remainingHours < tl.totalHours ? weeksLeft(tl.remainingWeeks) : monthsLabel(tl.months)) : undefined,
+    },
+    {
+      label: tl?.complete ? "Finished" : "Projected finish",
+      value: tl ? fmtDate(tl.end) : undefined,
+      sub: tl ? (slipLabel(tl.slipDays) ?? (tl.from < tl.start || tl.start < parseDay(todayKey()) ? `Started ${fmtDate(tl.from)}` : `Starting ${fmtDate(tl.start)}`)) : undefined,
+    },
     {
       label: "Start applying",
       value: tl?.applyFrom ? fmtDate(tl.applyFrom) : undefined,

@@ -7,7 +7,7 @@ import { RailCard, fmtNum } from "./bits";
 
 /** Projected finish date and pace from the learner's plan settings. */
 export function PlanCard({ s }: { s: ProgressState }) {
-  const plan = timeline(s.prefs);
+  const plan = timeline(s.prefs, undefined, s);
   const list = planCourses(s.prefs).map((c) => courseProgress(c, s));
   const finished = list.filter((p) => p.finished).length;
   const done = list.reduce((a, p) => a + p.done, 0);
@@ -16,7 +16,7 @@ export function PlanCard({ s }: { s: ProgressState }) {
 
   const rows = [
     { icon: CalendarDays, label: "Projected finish", value: finished === list.length ? "Track complete" : fmtDate(plan.end) },
-    { icon: Clock, label: "Pace", value: `${s.prefs.hpw} h a week · ${fmtNum(Math.round(plan.totalHours))} h total` },
+    { icon: Clock, label: "Pace", value: `${s.prefs.hpw} h a week · ${fmtNum(Math.round(plan.remainingHours))} h of ${fmtNum(Math.round(plan.totalHours))} h left` },
     { icon: GraduationCap, label: "Courses completed", value: `${finished} of ${list.length}` },
   ];
 

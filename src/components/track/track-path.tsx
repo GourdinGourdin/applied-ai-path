@@ -2,7 +2,7 @@
 import { CalendarDays, Check, CircleCheck, Clock, ListOrdered } from "lucide-react";
 import type { Course } from "@/data/types";
 import { courseNumber } from "@/data/courses";
-import { courseHours, courseProgress, courses, currentCourse, fmtDate, timeline, type TimelineRow } from "@/lib/curriculum";
+import { courseHours, courseProgress, courses, currentCourse, fmtRange, timeline, type TimelineRow } from "@/lib/curriculum";
 import { useProgress, type ProgressState } from "@/lib/progress";
 import { CourseIcon } from "@/components/course-icon";
 import { Button, Pill, ProgressBar, SectionTitle, cn } from "@/components/ui";
@@ -24,7 +24,7 @@ const statusTone: Record<CourseStatus, "ok" | "accent" | "dark" | "outline"> = {
 export function TrackPath() {
   const s = useProgress();
   const hydrated = useHydrated();
-  const tl = hydrated ? timeline(s.prefs) : null;
+  const tl = hydrated ? timeline(s.prefs, undefined, s) : null;
   const rows = new Map<string, TimelineRow>(tl ? tl.rows.map((r) => [r.course.id, r]) : []);
   const cur = currentCourse(s);
   return (
@@ -124,7 +124,7 @@ function PathItem({
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CalendarDays size={15} aria-hidden />
-                {!hydrated ? <Skel w={150} h={13} /> : status === "postponed" ? "After you're hired" : row ? `${fmtDate(row.start)} – ${fmtDate(row.end)}` : null}
+                {!hydrated ? <Skel w={150} h={13} /> : status === "postponed" ? "After you're hired" : row ? fmtRange(row.start, row.end) : null}
               </span>
             </div>
           </div>

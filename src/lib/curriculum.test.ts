@@ -14,6 +14,7 @@ import {
   nextUp,
   parseDay,
   recentXp,
+  slipLabel,
   streak,
   timeline,
   todayKey,
@@ -346,7 +347,7 @@ describe("timeline", () => {
   it("keeps calendar days right across daylight-saving changes", () => {
     for (const tz of ["America/New_York", "Europe/London", "America/Santiago", "Australia/Sydney"])
       inTz(tz, () => {
-        const tl = timeline({ ...defaultPrefs, track: "full", start: "2026-08-30", hpw: 7 });
+        const tl = timeline({ ...defaultPrefs, track: "full", start: "2026-08-30", hpw: 7 }, new Date(2026, 7, 1, 12));
         for (const r of tl.rows) {
           assert.equal(todayKey(r.start), plusDays("2026-08-30", Math.round(r.startHour)), `${tz} ${r.course.id}`);
           assert.ok(r.start.getHours() <= 1, `${tz} ${r.course.id} starts at (or just after) midnight`);
@@ -366,6 +367,64 @@ describe("timeline", () => {
     assert.equal(todayKey(timeline({ ...defaultPrefs, start: "2026-02-30" }, now).start), "2026-12-14");
     assert.equal(todayKey(timeline({ ...defaultPrefs, start: "2025-06-01" }, now).start), "2025-06-01");
     assert.equal(todayKey(timeline({ ...defaultPrefs, start: "2027-09-01" }, now).start), "2027-09-01");
+  });
+
+  const now = new Date(2026, 11, 15, 18, 0);
+  /** A state with the given items ticked on the given days (YYYY-MM-DD, local noon). */
+  const ticked = (prefs: Partial<Prefs>, ticks: Record<string, string>): ProgressState => ({
+    ...state(prefs),
+    done: Object.fromEntries(Object.entries(ticks).map(([id, day]) => [id, parseDay(day).getTime() + 12 * 3_600_000])),
+  });
+  const allTicks = (c: Course, track: Track, day: string) => Object.fromEntries(courseItems(c, "some", track).map((i) => [i.id, day]));
+
+  it("brings the projected finish closer as items are ticked, with no start date set", () => {
+    const p: Prefs = { ...defaultPrefs, start: "" };
+    const none = timeline(p, now, state(p));
+    assert.equal(todayKey(none.rows[0].start), "2026-12-15", "no progress: plan starts today");
+    assert.equal(none.remainingHours, none.totalHours);
+
+    const p0 = byId("p0");
+    const half = courseItems(p0, "some", "sprint").filter((i) => i.counted && !i.optional);
+    const some = ticked(p, Object.fromEntries(half.slice(0, Math.floor(half.length / 2)).map((i) => [i.id, "2026-12-10"])));
+    const tl = timeline(p, now, some);
+    assert.ok(tl.remainingHours < none.remainingHours, "less left to do");
+    assert.ok(tl.end <= none.end, "finish no later");
+    assert.equal(todayKey(tl.rows[0].start), "2026-12-10", "a started course begins at its first tick");
+    assert.equal(todayKey(tl.from), "2026-12-10", "the chart starts at the first tick");
+
+    const done = ticked(p, allTicks(p0, "sprint", "2026-12-12"));
+    const tl2 = timeline(p, now, done);
+    assert.equal(tl2.rows[0].remaining, 0);
+    assert.equal(todayKey(tl2.rows[0].end), "2026-12-12", "a finished course ends at its last tick");
+    assert.equal(tl2.remainingHours, none.totalHours - courseHours(p0, "some", "sprint").total);
+    assert.equal(todayKey(tl2.rows[1].start), "2026-12-15", "the next course is planned from today");
+  });
+
+  it("plans remaining work from today when the start date has passed, and reports the slip", () => {
+    const p: Prefs = { ...defaultPrefs, start: "2026-11-01" };
+    const tl = timeline(p, now, state(p));
+    assert.equal(todayKey(tl.start), "2026-11-01");
+    assert.equal(todayKey(tl.rows[0].start), "2026-12-15");
+    assert.equal(tl.slipDays, 44);
+    assert.equal(slipLabel(tl.slipDays), "6 weeks behind your original plan");
+    assert.equal(slipLabel(3), null);
+    assert.equal(slipLabel(-14), "2 weeks ahead of your original plan");
+  });
+
+  it("waits for a future start date before planning remaining work", () => {
+    const p: Prefs = { ...defaultPrefs, start: "2027-01-04" };
+    const tl = timeline(p, now, state(p));
+    assert.equal(todayKey(tl.rows[0].start), "2027-01-04");
+    assert.equal(tl.slipDays, 0);
+  });
+
+  it("marks the track complete and ends on the last tick", () => {
+    const p: Prefs = { ...defaultPrefs, fast: true };
+    const ticks = Object.assign({}, ...courses.map((c, i) => allTicks(c, "sprint", `2026-12-${String(1 + i).padStart(2, "0")}`)));
+    const tl = timeline(p, now, ticked(p, ticks));
+    assert.ok(tl.complete);
+    assert.equal(tl.remainingHours, 0);
+    assert.equal(todayKey(tl.end), "2026-12-11");
   });
 
   it("never produces invalid dates, even with a broken pace", () => {

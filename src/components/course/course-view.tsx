@@ -6,7 +6,7 @@ import { courseBySlug, courseNumber, courses } from "@/data/courses";
 import type { Background, Course, Track } from "@/data/types";
 import { CourseIcon } from "@/components/course-icon";
 import { Button, Card, LevelBadge, Page, ProgressRing, TextLink, cn } from "@/components/ui";
-import { TRACKS, courseHours, courseProgress, courseProject, fmtDate, fmtH, hv, planCourses, timeline } from "@/lib/curriculum";
+import { TRACKS, courseHours, courseProgress, courseProject, fmtH, fmtRange, hv, planCourses, timeline } from "@/lib/curriculum";
 import { useProgress, type ProgressState } from "@/lib/progress";
 import { CompletionCard } from "./certificate";
 import { bgName, fmtNum, fmtWeeks, scrollToEl, useHydrated } from "./helpers";
@@ -250,7 +250,7 @@ function ProgressCard({ course, h, p, s, bonusXp, hydrated }: { course: Course; 
   const sub = p.finished ? "Self-test passed" : p.started ? `${left} ${left === 1 ? "item" : "items"} to go` : "Tick items as you work";
   const postponed = s.prefs.fast && course.id === "p8";
   // Dates read the clock, so they only render in the browser.
-  const row = hydrated && !postponed ? timeline(s.prefs).rows.find((r) => r.course.id === course.id) : undefined;
+  const row = hydrated && !postponed ? timeline(s.prefs, undefined, s).rows.find((r) => r.course.id === course.id) : undefined;
 
   return (
     <div className="@container rounded-lg border border-line bg-surface p-5 text-fg shadow-card">
@@ -275,11 +275,11 @@ function ProgressCard({ course, h, p, s, bonusXp, hydrated }: { course: Course; 
         <Fact label="At your pace" className="col-span-2 @xl:col-span-1">
           {fmtWeeks(h.total, s.prefs.hpw)} <span className="font-normal text-muted">at {s.prefs.hpw} h a week</span>
         </Fact>
-        <Fact label="Planned dates" className="col-span-2 @xl:col-span-1">
+        <Fact label={p.finished ? "Dates" : "Planned dates"} className="col-span-2 @xl:col-span-1">
           {postponed ? (
             <span className="font-normal">Postponed by fast track</span>
           ) : row ? (
-            `${fmtDate(row.start)} – ${fmtDate(row.end)}`
+            fmtRange(row.start, row.end)
           ) : (
             <>
               <span className="inline-block h-4 w-40 max-w-full animate-pulse rounded-md bg-surface-2 align-middle" aria-hidden />

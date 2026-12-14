@@ -189,6 +189,8 @@ export const addDays = (d: Date, n: number) => {
   return x;
 };
 export const fmtDate = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+/** "5 Nov 2026 – 20 Nov 2026", or one date when both fall on the same day. */
+export const fmtRange = (a: Date, b: Date) => (todayKey(a) === todayKey(b) ? fmtDate(a) : `${fmtDate(a)} – ${fmtDate(b)}`);
 export const fmtMonth = (d: Date) => d.toLocaleDateString("en-GB", { month: "short", year: "numeric" });
 
 /** Consecutive days with activity, ending today (or yesterday if nothing yet today). */
@@ -217,28 +219,87 @@ export function recentXp(log: Record<string, number>, days = 7, now = new Date()
 
 export interface TimelineRow {
   course: Course;
+  /** Planned hours for the whole course. */
   hours: number;
+  /** Planned hours before this course (position in the original plan). */
   startHour: number;
+  /** First tick if started, else when the remaining plan reaches it. */
   start: Date;
+  /** Last tick if finished, else the projected end. */
   end: Date;
   weeks: number;
+  /** Hours still to do in this course. */
+  remaining: number;
 }
 
-/** Calendar plan for the whole track from the learner's prefs. An empty or invalid start date means today. */
-export function timeline(p: Prefs, now = new Date()) {
+/**
+ * Calendar plan for the learner's track.
+ * Work already done keeps its real dates (first and last tick of each course); the hours still to do
+ * are laid end to end from today, or from the start date if that is still ahead. Without a progress
+ * state nothing counts as done. An empty or invalid start date means today.
+ */
+export function timeline(p: Prefs, now = new Date(), s?: ProgressState) {
   const start = parseDay(isDayKey(p.start) ? p.start : todayKey(now));
+  const today = parseDay(todayKey(now));
   const hpw = p.hpw > 0 ? p.hpw : 15;
-  let acc = 0;
+  const anchor = start > today ? start : today;
+  const at = (hours: number) => addDays(anchor, (hours / hpw) * 7);
+  const st = s ? { ...s, prefs: p } : null;
+  const dayOf = (ms: number) => parseDay(todayKey(new Date(ms)));
+
+  let planned = 0;
+  let left = 0;
+  let firstAll: Date | undefined;
+  let lastAll: Date | undefined;
   const rows: TimelineRow[] = planCourses(p).map((c) => {
     const hours = courseHours(c, p.bg, p.track).total;
-    const r = { course: c, hours, startHour: acc, start: addDays(start, (acc / hpw) * 7), end: addDays(start, ((acc + hours) / hpw) * 7), weeks: hours / hpw };
-    acc += hours;
-    return r;
+    const prog = st ? courseProgress(c, st) : null;
+    const stamps = st ? courseItems(c, p.bg, p.track).map((i) => st.done[i.id]).filter((n): n is number => Number.isFinite(n) && n > 0) : [];
+    const first = stamps.length ? dayOf(Math.min(...stamps)) : undefined;
+    const last = stamps.length ? dayOf(Math.max(...stamps)) : undefined;
+    if (first && (!firstAll || first < firstAll)) firstAll = first;
+    if (last && (!lastAll || last > lastAll)) lastAll = last;
+
+    const remaining = prog?.finished ? 0 : hours * (1 - (prog?.pct ?? 0));
+    const from = at(left);
+    left += remaining;
+    const row: TimelineRow =
+      remaining > 0
+        ? { course: c, hours, startHour: planned, start: first && first < from ? first : from, end: at(left), weeks: hours / hpw, remaining }
+        : { course: c, hours, startHour: planned, start: first ?? from, end: last ?? from, weeks: hours / hpw, remaining: 0 };
+    planned += hours;
+    return row;
   });
-  const weeks = acc / hpw;
-  const end = addDays(start, weeks * 7);
+
+  const weeks = planned / hpw;
+  const end = left > 0 ? at(left) : (lastAll ?? anchor);
+  const plannedEnd = addDays(start, weeks * 7);
+  /** Days the projected finish is behind (+) or ahead of (−) the original plan; only for an explicit start date already reached. */
+  const slipDays = isDayKey(p.start) && start <= today && left > 0 ? Math.round((end.getTime() - plannedEnd.getTime()) / 86_400_000) : 0;
   const applyRow = rows.find((r) => r.course.id === "p9");
-  return { rows, totalHours: acc, weeks, months: weeks / 4.345, start, end, applyFrom: applyRow?.start };
+  return {
+    rows,
+    totalHours: planned,
+    weeks,
+    months: weeks / 4.345,
+    remainingHours: left,
+    remainingWeeks: left / hpw,
+    start,
+    /** Where a chart should begin: the start date or the first tick, whichever is earlier. */
+    from: firstAll && firstAll < start ? firstAll : start,
+    end,
+    plannedEnd,
+    slipDays,
+    complete: left === 0 && rows.length > 0,
+    applyFrom: applyRow?.start,
+  };
+}
+
+/** "3 weeks behind your original plan" / "2 weeks ahead of …"; null when within a week. */
+export function slipLabel(days: number) {
+  if (Math.abs(days) < 7) return null;
+  const w = Math.round(Math.abs(days) / 7);
+  return `${w} ${w === 1 ? "week" : "weeks"} ${days > 0 ? "behind" : "ahead of"} your original plan`;
 }
 
 /** Syllabus chapters for a course page. */
