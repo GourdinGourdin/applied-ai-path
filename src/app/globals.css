@@ -2,58 +2,117 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Design tokens. Light is the default; .dark on <html> switches. */
+/*
+ * Design tokens. Light ("paper") is the default; .dark on <html> switches to "midnight".
+ * Paper: warm cream canvas, ink-navy structure, tangerine for actions.
+ * Midnight: deep navy (never black-green), same tangerine.
+ * "ink" is the structural dark colour used for the sidebar and hero banners in BOTH themes.
+ */
 :root {
-  --bg: #f4f5f7;
-  --surface: #ffffff;
-  --surface-2: #f0f1f4;
-  --line: #e2e4e9;
-  --fg: #111318;
-  --muted: #5b616e;
-  --brand: #ffe600;
-  --brand-ink: #111318;
-  --side: #111318;
-  --side-fg: #c9ccd3;
-  --side-active: #23262e;
-  --ok: #16a34a;
-  --warn: #d97706;
-  --bad: #dc2626;
+  --bg: #f5efe3;
+  --surface: #fffbf3;
+  --surface-2: #efe7d7;
+  --surface-3: #e6dcc8;
+  --line: #e1d7c4;
+  --line-strong: #c9bca4;
+  --fg: #14233a;
+  --muted: #5d6472;
+
+  --ink: #13233b;
+  --ink-2: #1d3150;
+  --ink-3: #2a4166;
+  --ink-fg: #f3efe6;
+  --ink-muted: #a8b4c6;
+
+  --accent: #ff6b35;
+  --accent-hover: #f25a22;
+  --accent-ink: #14233a;
+  --accent-text: #b8400f;
+  --accent-soft: #ffe3d4;
+
+  --link: #2251c9;
+  --ok: #17804a;
+  --ok-soft: #d8efdf;
+  --warn: #b45309;
+  --bad: #c2362b;
+  --focus: #2251c9;
+
+  --shadow-card: 0 1px 0 rgba(20, 35, 58, 0.04), 0 1px 2px rgba(20, 35, 58, 0.05);
+  --shadow-lift: 0 10px 24px -12px rgba(20, 35, 58, 0.28);
 }
 .dark {
-  --bg: #0b0c0f;
-  --surface: #15171c;
-  --surface-2: #1c1f25;
-  --line: #2a2d35;
-  --fg: #eceef1;
-  --muted: #9aa0ab;
-  --side: #08090b;
-  --side-fg: #b9bdc6;
-  --side-active: #1c1f25;
-  --ok: #22c55e;
+  --bg: #0c1726;
+  --surface: #122035;
+  --surface-2: #182a43;
+  --surface-3: #203553;
+  --line: #22385a;
+  --line-strong: #345077;
+  --fg: #ecf1f8;
+  --muted: #9cabc0;
+
+  --ink: #07101d;
+  --ink-2: #101f35;
+  --ink-3: #1b2f4d;
+  --ink-fg: #ecf1f8;
+  --ink-muted: #93a3b9;
+
+  --accent: #ff7a45;
+  --accent-hover: #ff8c5c;
+  --accent-ink: #0c1726;
+  --accent-text: #ff9a6b;
+  --accent-soft: #3a2419;
+
+  --link: #8fb0ff;
+  --ok: #4cc785;
+  --ok-soft: #12352a;
+  --warn: #f0a548;
+  --bad: #ff7b6e;
+  --focus: #8fb0ff;
+
+  --shadow-card: 0 1px 0 rgba(0, 0, 0, 0.25);
+  --shadow-lift: 0 14px 30px -14px rgba(0, 0, 0, 0.6);
 }
 
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
-  --color-brand: var(--brand);
-  --color-brand-ink: var(--brand-ink);
-  --color-side: var(--side);
-  --color-side-fg: var(--side-fg);
-  --color-side-active: var(--side-active);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-fg: var(--ink-fg);
+  --color-ink-muted: var(--ink-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-link: var(--link);
   --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);
   --color-bad: var(--bad);
-  --font-sans: var(--font-hanken), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Legacy aliases so older markup keeps working while pages migrate. Do not use in new code. */
+  --color-brand: var(--accent);
+  --color-brand-ink: var(--accent-ink);
+  --color-side: var(--ink);
+  --color-side-fg: var(--ink-muted);
+  --color-side-active: var(--ink-2);
+
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, Menlo, monospace;
+  --shadow-card: var(--shadow-card);
+  --shadow-lift: var(--shadow-lift);
 }
 
 html {
   color-scheme: light;
-  scroll-padding-top: 80px;
+  scroll-padding-top: 88px;
 }
 html.dark {
   color-scheme: dark;
@@ -62,21 +121,45 @@ body {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
+  font-feature-settings: "ss01", "tnum" 0;
   -webkit-font-smoothing: antialiased;
 }
 :focus-visible {
-  outline: 2px solid var(--fg);
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
+  border-radius: 6px;
 }
 ::selection {
-  background: var(--brand);
-  color: var(--brand-ink);
+  background: var(--accent-soft);
+  color: var(--fg);
 }
+
+/* Small uppercase label above titles ("COURSE", "CAREER TRACK"). */
+.eyebrow {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+/* Subtle diagonal-line texture for ink banners (decorative). */
+.ink-lines {
+  background-image: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 14px);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
   }
 }

@@ -20,7 +20,7 @@ export const iconMap: Record<IconKey, LucideIcon> = {
 export function CourseIcon({ course, size = 44, className }: { course: Course; size?: number; className?: string }) {
   const Icon = iconMap[course.icon];
   return (
-    <span className={cn("inline-grid shrink-0 place-items-center rounded-xl text-white", className)} style={{ width: size, height: size, background: course.color }} aria-hidden>
+    <span className={cn("inline-grid shrink-0 place-items-center rounded-[28%] text-white", className)} style={{ width: size, height: size, background: course.color }} aria-hidden>
       <Icon size={Math.round(size * 0.5)} strokeWidth={2.2} />
     </span>
   );
