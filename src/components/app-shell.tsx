@@ -158,7 +158,12 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
                   <Link
                     key={href}
                     href={href}
-                    onClick={onNavigate}
+                    onClick={() => {
+                      onNavigate?.();
+                      // next/link ignores a click on the hash already in the URL. Wait for the drawer to close and unlock scrolling.
+                      const [page, id] = href.split("#");
+                      if (id && page === path) setTimeout(() => document.getElementById(id)?.scrollIntoView(), 50);
+                    }}
                     aria-current={current(path, href, active)}
                     className={cn(
                       "relative flex h-11 items-center gap-3 rounded-md px-3 text-[15px] font-semibold transition-colors",

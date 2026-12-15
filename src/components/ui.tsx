@@ -59,6 +59,13 @@ export function Button({ href, external, variant = "primary", size = "md", class
         <span className="sr-only"> (opens in a new tab)</span>
       </a>
     );
+  // Same-page anchors stay native: next/link ignores a click on the hash that is already in the URL.
+  if (href?.startsWith("#"))
+    return (
+      <a href={href} onClick={rest.onClick} className={cls} aria-label={rest["aria-label"]}>
+        {children}
+      </a>
+    );
   if (href)
     return (
       <Link href={href} onClick={rest.onClick} className={cls} aria-label={rest["aria-label"]}>
