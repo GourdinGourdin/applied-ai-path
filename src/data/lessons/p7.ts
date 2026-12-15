@@ -1472,14 +1472,14 @@ system_text = prompt.compile(product="Acme Cloud")   # fill template variables
 const c6: LessonChapter = {
   id: "c6",
   title: "Security, guardrails and privacy",
-  summary: "Threats specific to LLM apps, why prompt injection is unsolved, the layered defences that work anyway, and the privacy and compliance basics.",
+  summary: "Threats specific to LLM apps, why prompt injection is unsolved, the layered defences that work anyway, and how to handle user data so you can find it and delete it.",
   topics: [8, 9],
   outcomes: [
     "Walk through the OWASP Top 10 for LLM applications and map it to your app",
     "Explain direct and indirect prompt injection and at least three mitigations",
     "Spot data-exfiltration paths and handle model output safely",
     "Add guardrails and PII redaction with sensible latency and failure modes",
-    "Explain data retention, the GDPR basics and how the EU AI Act classifies systems",
+    "Track every place user data lands, keep it only as long as needed and delete it by user id",
   ],
   steps: [
     {
@@ -1650,33 +1650,35 @@ redact("Call Maria Lopez on +44 20 7946 0958 about invoice 4411")
     },
     {
       kind: "lesson",
-      title: "Privacy and compliance basics",
-      minutes: 8,
+      title: "Handling user data in an LLM app",
+      minutes: 4,
       body: [
-        { p: "This is an engineer's map, not legal advice. Your job is to know which questions to ask, build systems that make the answers easy, and bring in a privacy or legal person for real decisions." },
-        { h: "Data retention: where does user data go?" },
-        { p: "Trace one user message through your system. It may land in your database, your logs, your tracing tool, your cache, your vector store and your model provider. Each copy needs a purpose, an owner and a deletion date. Model providers publish how long they retain API inputs and outputs and whether they use them for training; business API terms typically exclude training by default, and some providers offer zero-data-retention options for eligible customers. Read your provider's current terms rather than assuming, and make sure any fallback provider meets the same terms." },
-        { h: "GDPR basics" },
-        { p: "If you process personal data of people in the EU, the GDPR applies, wherever your company is. The core ideas:" },
+        { p: "LLM apps copy user text into more places than most apps do. One chat message can land in your database, your logs, your tracing tool, your response cache, your vector store and your model provider. A leak or a missed deletion usually involves a copy that nobody remembered." },
+        { h: "Build it in from day one" },
         { ul: [
-          "**Lawful basis:** you need a legal reason to process personal data, such as contract, consent or legitimate interest.",
-          "**Purpose limitation and minimisation:** collect only what you need, use it only for the stated purpose. Redacting PII before it reaches the model is minimisation in practice.",
-          "**Storage limitation:** delete data when it is no longer needed. Set retention on logs and traces.",
-          "**Data subject rights:** people can ask to access or delete their data. You must find it everywhere, including traces, caches and vector stores. Design for deletion by user id from day one.",
-          "**Processors:** a model provider or tracing vendor processing data for you needs a data processing agreement, and transfers outside the EU need a legal mechanism.",
-          "**Impact assessments** are expected for high-risk processing.",
+          "**Put a user id on everything.** Tag every log line, trace, cache entry and vector with the user or tenant id. Without it, you can't find or delete one person's data later.",
+          "**Redact before you copy.** Run PII redaction before the model call, and before traces and logs.",
+          "**Set an expiry on each store.** Traces are useful for weeks, not years. Use the store's own retention or TTL setting, so that nobody has to remember to clean up.",
+          "**Check your provider's terms.** Look up how long it keeps inputs and outputs and whether it trains on them. Your fallback provider must meet the same bar. Customers will ask.",
         ] },
-        { h: "The EU AI Act" },
-        { p: "The EU AI Act regulates AI systems by risk. It entered into force in August 2024 and applies in phases:" },
-        { ul: [
-          "**Prohibited practices** (for example social scoring and certain manipulative or biometric uses) have been banned since February 2025.",
-          "**General-purpose AI model providers** (the companies training foundation models) have had obligations since August 2025.",
-          "**Transparency duties** for many apps have applied since 2 August 2026: people must be told when they are interacting with an AI system, and AI-generated or manipulated content must be marked or disclosed. Generators already on the market by then had until 2 December 2026 to add machine-readable marking.",
-          "**High-risk systems** (areas such as hiring, credit scoring, education, essential services and critical infrastructure) face the heaviest duties: risk management, data governance, logging, human oversight, accuracy and documentation. A 2026 amendment moved the start to 2 December 2027 for these uses, and to 2 August 2028 for AI built into regulated products.",
-        ] },
-        { p: "Most app builders using a model API are not the foundation-model provider, but they can be the provider or deployer of an AI system. A docs chatbot is usually limited risk with transparency duties. A CV-screening tool is high-risk. The classification depends on the use, not the model. Dates and details have shifted, so check the current official text before relying on any deadline." },
-        { tip: "The engineering that makes compliance cheap is the same as good production practice: know where data flows, redact early, keep retention short, log decisions with versions, and be able to delete everything about one user." },
-        { key: "Map every place user data lands, minimise and expire it, design for per-user deletion, and know your AI Act risk class, because it depends on what your system is used for." },
+        { h: "Deletion is a feature" },
+        { p: "Sooner or later, a user or a customer asks you to delete their data. Keep one list of every store that holds user data, and let a single function walk through it:" },
+        { code: `from typing import Protocol
+
+class Store(Protocol):
+    name: str
+    def delete_user(self, user_id: str) -> int: ...
+
+def delete_user_everywhere(user_id: str, stores: list[Store]) -> dict[str, int | str]:
+    report: dict[str, int | str] = {}
+    for store in stores:            # database, logs, traces, cache, vector store
+        try:
+            report[store.name] = store.delete_user(user_id)
+        except Exception as e:      # one failing store must not hide the others
+            report[store.name] = f"FAILED: {e}"
+    return report                   # retry the failures, and keep the report`, lang: "python" },
+        { tip: "Add a test that creates a user, sends one message, deletes the user, then searches every store for their id. It fails the day someone adds a new store and forgets to register it." },
+        { key: "Tag every copy of user data with a user id, redact before copying, let it expire, and delete it everywhere with one tested function." },
       ],
     },
     {
@@ -1774,7 +1776,7 @@ redact("Call Maria Lopez on +44 20 7946 0958 about invoice 4411")
       explain: "Leaking personal data to a third party is the outcome this guardrail exists to prevent, so it should fail closed. A note to the model does not help, because the data has already left your system. Failing open is fine for low-risk checks such as tone.",
     },
     {
-      q: "A user asks you to delete all their data under the GDPR. Besides your users table, where must you look?",
+      q: "A user asks you to delete all their data. Besides your users table, where must you look?",
       options: [
         "Nowhere else, if the account row and its login are deleted",
         "Logs, traces, caches, vector stores and vendors that hold a copy",
@@ -1785,15 +1787,15 @@ redact("Call Maria Lopez on +44 20 7946 0958 about invoice 4411")
       explain: "Personal data copies spread to logs, traces, response caches and embeddings. Designing for deletion by user id across all of them is what makes the request feasible.",
     },
     {
-      q: "Under the EU AI Act, what mainly decides whether your LLM-based system is high-risk?",
+      q: "You redact phone numbers before every model call, yet they still show up in your tracing tool. What is the most likely cause?",
       options: [
-        "The size and capability of the underlying model",
-        "Whether the model's weights are open or closed",
-        "What the system is used for, such as hiring",
-        "How many people in the EU use it each month",
+        "The model remembers numbers from its training data and repeats them",
+        "The tracing tool decodes the redacted placeholders back into numbers",
+        "The trace records the raw input before the redaction step runs",
+        "The vector store sends its stored chunks to the tracing tool",
       ],
       answer: 2,
-      explain: "The Act classifies by use case. The same model can power a low-risk docs chatbot and a high-risk CV screener. Model size and openness matter for model providers' obligations, not for this classification.",
+      explain: "A trace around the whole request captures the raw input unless you redact before it starts. Placeholders such as <PHONE_NUMBER> can't be turned back into the number. Redact before traces and logs as well as before the model.",
     },
     {
       q: "Your RAG bot serves several companies from one vector index, separated only by an instruction 'only use documents for the current customer'. What is the risk and the fix?",
