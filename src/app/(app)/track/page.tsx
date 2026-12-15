@@ -20,8 +20,8 @@ export default function TrackPage() {
       <div className="space-y-8">
         <TrackPicker />
         <KeyFigures />
-        <PaceSettings />
         <TrackTimeline />
+        <PaceSettings />
         <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem]">
           <TrackPath />
           <aside className="xl:sticky xl:top-24" aria-label="Study week">

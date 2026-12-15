@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode, type RefObject } from "react";
-import { BookOpen, Flame, FolderGit2, LayoutDashboard, Library, Menu, MessageSquare, Moon, Network, Route, Search, Sun, X, Zap } from "lucide-react";
+import { BookOpen, ChartGantt, Flame, FolderGit2, LayoutDashboard, Library, Menu, MessageSquare, Moon, Network, Route, Search, Sun, X, Zap } from "lucide-react";
 import { brand } from "@/data/content";
 import { courseNumber } from "@/data/courses";
 import { courseProgress, currentCourse, levelFromXp, streak, totalXp } from "@/lib/curriculum";
@@ -18,6 +18,7 @@ export const navGroups = [
     label: "Learn",
     items: [
       { href: "/track", label: "Career track", icon: Route },
+      { href: "/track#timeline", label: "Timeline", icon: ChartGantt },
       { href: "/courses", label: "Courses", icon: BookOpen },
     ],
   },

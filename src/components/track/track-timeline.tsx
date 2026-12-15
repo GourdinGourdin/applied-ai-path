@@ -39,7 +39,7 @@ export function TrackTimeline() {
   const hydrated = useHydrated();
   const tl = hydrated ? timeline(s.prefs, undefined, s) : null;
   return (
-    <Card>
+    <Card id="timeline" className="scroll-mt-24">
       <div className="flex flex-wrap items-end justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
         <div className="min-w-0">
           <div className="eyebrow">Schedule</div>

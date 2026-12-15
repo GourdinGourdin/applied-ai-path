@@ -25,8 +25,8 @@ export function PlanCard({ s }: { s: ProgressState }) {
       id="plan-title"
       title="Your plan"
       action={
-        <TextLink href="/track" className="min-h-10 text-sm">
-          Adjust plan <span aria-hidden>›</span>
+        <TextLink href="/track#timeline" className="min-h-10 text-sm">
+          See timeline <span aria-hidden>›</span>
         </TextLink>
       }
     >

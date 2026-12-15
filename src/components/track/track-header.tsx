@@ -1,5 +1,5 @@
 "use client";
-import { ArrowRight, CircleCheck, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, ChartGantt, CircleCheck, SlidersHorizontal } from "lucide-react";
 import { courseById, courseNumber } from "@/data/courses";
 import { TRACKS, courses, courseProgress, currentCourse, fmtDate, parseDay, slipLabel, timeline, todayKey } from "@/lib/curriculum";
 import { useProgress } from "@/lib/progress";
@@ -50,6 +50,9 @@ export function TrackHero() {
       actions={
         <>
           {action}
+          <Button href="#timeline" variant="inverse">
+            <ChartGantt size={16} aria-hidden /> See timeline
+          </Button>
           <Button href="#pace" variant="inverse">
             <SlidersHorizontal size={16} aria-hidden /> Change pace
           </Button>
