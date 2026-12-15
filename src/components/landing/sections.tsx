@@ -100,7 +100,7 @@ export function HowItWorks() {
     {
       eyebrow: "Build",
       title: "Ship a portfolio project",
-      text: `${facts.projects} projects with acceptance criteria. Each reuses the last, so you finish with one coherent body of work.`,
+      text: `${facts.projects} projects that the site checks in your GitHub repository. Each reuses the last, so you finish with one coherent body of work.`,
     },
     {
       eyebrow: "Prove",

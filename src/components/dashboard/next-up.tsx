@@ -35,7 +35,7 @@ export function NextUp({ s, course }: { s: ProgressState; course?: Course }) {
                 return <CheckItem key={it.id} id={it.id} label={it.label} href={r?.u} meta={meta} />;
               })}
             </div>
-            <p className="border-t border-line px-4 py-3 text-[13px] text-muted sm:px-5">These complete by themselves when you pass the chapter quiz.</p>
+            <p className="border-t border-line px-4 py-3 text-[13px] text-muted sm:px-5">These complete when you pass the chapter quiz or the site verifies your project.</p>
           </>
         ) : (
           <div className="p-5">

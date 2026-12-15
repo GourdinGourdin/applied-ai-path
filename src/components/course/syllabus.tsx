@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Check, ChevronDown, ChevronsDownUp, ChevronsUpDown, Info, ListChecks } from "lucide-react";
 import type { Background, Course, Track } from "@/data/types";
 import { CheckItem } from "@/components/check-item";
+import { RepoCheck } from "@/components/projects/repo-check";
 import { ProgressBar, cn } from "@/components/ui";
 import { chapters, fmtH } from "@/lib/curriculum";
 import { audienceTag, bgName } from "./helpers";
@@ -141,9 +142,7 @@ function ChapterCard({ course, bg, ch, n, open, onToggle }: { course: Course; bg
       >
         <div className="min-h-0 overflow-hidden">
           <div className="divide-y divide-line border-t border-line px-4 sm:pr-5 sm:pl-[5.5rem]">
-            {ch.items.map((item) => (
-              <ItemRow key={item.id} course={course} item={item} bg={bg} />
-            ))}
+            {ch.key === "project" ? <RepoCheck course={course} /> : ch.items.map((item) => <ItemRow key={item.id} course={course} item={item} bg={bg} />)}
           </div>
         </div>
       </div>
@@ -151,7 +150,7 @@ function ChapterCard({ course, bg, ch, n, open, onToggle }: { course: Course; bg
   );
 }
 
-/** Numbered chapter cards with collapsible, tickable rows. Open state is owned by the parent. */
+/** Numbered chapter cards with collapsible rows. Open state is owned by the parent. */
 export function Syllabus({
   course,
   bg,
@@ -181,7 +180,7 @@ export function Syllabus({
           </h2>
           <p className="mt-1 text-[15px] text-muted">
             {done} of {items} required items done.{" "}
-            They complete by themselves as you pass the chapter quizzes.
+            They complete as you pass the quizzes, and when the site verifies your project on GitHub.
           </p>
         </div>
         <button

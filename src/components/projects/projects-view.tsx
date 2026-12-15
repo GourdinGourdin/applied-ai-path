@@ -7,7 +7,7 @@ import { Card, ProgressBar, SectionTitle } from "@/components/ui";
 import { criteriaIds, entryProgress, learningProjects as allLearningProjects, portfolioProjects as allPortfolioProjects, projectsFor } from "./data";
 import { ProjectCard } from "./project-card";
 
-/** Portfolio stats from ticked acceptance criteria, as one card with dividers. */
+/** Portfolio stats from completed acceptance criteria, as one card with dividers. */
 export function ProjectStats() {
   const s = useProgress();
   const { portfolio: portfolioProjects } = projectsFor(s.prefs.track);
@@ -63,7 +63,7 @@ export function PortfolioGallery() {
         title={<span id="portfolio-title">Portfolio projects</span>}
         subtitle={
           <>
-            Built in order, each on top of the last. Tick a criterion when your project really meets it.
+            Built in order, each on top of the last. Link your GitHub repository and the site checks each criterion.
             {track === "sprint" && criteria < fullCriteria && (
               <>
                 {" "}

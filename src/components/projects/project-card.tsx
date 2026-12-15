@@ -4,10 +4,9 @@ import { useId, useState } from "react";
 import { ChevronDown, CircleCheck, CircleDashed, CirclePause, CirclePlay, Clock, ListChecks, Zap } from "lucide-react";
 import { courseNumber } from "@/data/courses";
 import { useProgress } from "@/lib/progress";
-import { inTrack } from "@/lib/curriculum";
-import { CheckItem } from "@/components/check-item";
 import { CourseIcon } from "@/components/course-icon";
 import { Pill, ProgressBar, cn } from "@/components/ui";
+import { RepoCheck } from "./repo-check";
 import { entryProgress, type ProjectEntry, type ProjectStatus } from "./data";
 
 const nn = (n: number) => String(n).padStart(2, "0");
@@ -18,7 +17,7 @@ const statusMeta: Record<ProjectStatus, { label: string; icon: typeof CircleChec
   complete: { label: "Complete", icon: CircleCheck, tone: "ok" },
 };
 
-/** Project card: eyebrow, title, brief, stack, meta, then a footer with progress, status and the acceptance checklist toggle. */
+/** Project card: eyebrow, title, brief, stack, meta, then a footer with progress, status and the repository check toggle. */
 export function ProjectCard({ entry, index }: { entry: ProjectEntry; index: number }) {
   const s = useProgress();
   const [open, setOpen] = useState(false);
@@ -106,7 +105,7 @@ export function ProjectCard({ entry, index }: { entry: ProjectEntry; index: numb
           onClick={() => setOpen((o) => !o)}
           className="inline-flex h-10 items-center gap-1.5 rounded-md border border-line-strong px-3 text-sm font-semibold hover:bg-surface-2"
         >
-          {open ? "Hide checklist" : "Show checklist"}
+          {open ? "Hide check" : "Check my project"}
           <span className="sr-only"> for {entry.name}</span>
           <ChevronDown size={16} aria-hidden className={cn("shrink-0 transition-transform", open && "rotate-180")} />
         </button>
@@ -122,15 +121,7 @@ export function ProjectCard({ entry, index }: { entry: ProjectEntry; index: numb
                 <p className="mt-1 text-sm text-muted">{c.proj!.d}</p>
               </>
             )}
-            <ul className="mt-1 divide-y divide-line" aria-label={`Acceptance criteria: ${c.proj!.t}`}>
-              {c.proj!.a.map((a, i) =>
-                inTrack(c, "project", i, s.prefs.track) ? (
-                  <li key={i}>
-                    <CheckItem id={`${c.id}-a${i}`} label={a} />
-                  </li>
-                ) : null,
-              )}
-            </ul>
+            <RepoCheck course={c} />
           </div>
         ))}
       </div>

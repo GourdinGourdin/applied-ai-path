@@ -314,7 +314,7 @@ export function chapters(c: Course, bg: Background, track: Track = "full") {
     { key: "exercises", title: "Practice: exercises", description: "Short, focused builds that make the concepts stick.", items: pick("exercise"), hours: h.ex },
   ];
   if (proj) list.push({ key: "project", title: `Project: ${proj.t}`, description: proj.d, items: pick("project"), hours: h.pr });
-  list.push({ key: "assessment", title: "Assessment: ready to move on?", description: "Tick every line honestly. Finishing it completes the course.", items: pick("exit"), hours: null });
+  list.push({ key: "assessment", title: "Assessment: ready to move on?", description: "Pass the final exam in the course player to complete these.", items: pick("exit"), hours: null });
   return list;
 }
 

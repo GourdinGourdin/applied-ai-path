@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode, t
 import { AlertTriangle, Check, ClipboardCopy, Download, FileUp, RotateCcw, Upload } from "lucide-react";
 import { todayKey, totalXp } from "@/lib/curriculum";
 import { playerActions } from "@/lib/player";
+import { repoActions } from "@/lib/repo/store";
 import { progressActions, sanitizeProgress, useStorageOk, type ProgressState } from "@/lib/progress";
 import { Button, cn } from "@/components/ui";
 import { RailCard, fmtNum, plural } from "./bits";
@@ -216,6 +217,7 @@ export function DataCard({ s, className }: { s: ProgressState; className?: strin
   function doReset() {
     progressActions.reset();
     playerActions.reset();
+    repoActions.reset();
     setConfirmingReset(false);
     setExportMsg(null);
     setFallback(null);

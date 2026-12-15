@@ -15,7 +15,7 @@ It's laid out like an online course platform (see `DESIGN.md` for the design sys
 | Course player | `/courses/[slug]/learn` | Narrated lessons, embedded videos, readings, practice steps, graded chapter quizzes and a final exam |
 | Interview practice | `/practice` | 50-question flashcard deck with keyboard shortcuts, interview loop, take-home briefs |
 | System design | `/system-design` | 45-minute framework, mock-interview timer, 12 prompts, interactive LLM cost calculator |
-| Projects | `/projects` | The portfolio for your track (8 projects; the sprint keeps the essential criteria of each), with acceptance checklists |
+| Projects | `/projects` | The portfolio for your track (8 projects; the sprint keeps the essential criteria of each), checked against your GitHub repository |
 | Resources | `/resources` | Free/low-cost/premium programs, budget, a searchable library of every resource, reading list |
 
 ## Two tracks
@@ -31,7 +31,9 @@ The sprint was researched and link-tested in December 2026: every URL was checke
 
 ## How courses are completed
 
-Nobody ticks their own work off. Each chapter ends in a quiz and each course in an exam, both with an 80% pass mark. Passing a chapter completes its topics and resources and awards the XP; a practice step completes its exercise when its short check is passed; the exam completes the self-test. Project acceptance criteria are the one thing still ticked by hand, because the site can't inspect your repository.
+Nobody ticks their own work off. Each chapter ends in a quiz and each course in an exam, both with an 80% pass mark. Passing a chapter completes its topics and resources and awards the XP; a practice step completes its exercise when its short check is passed; the exam completes the self-test. 
+
+Project criteria are checked against the learner's public GitHub repository (`src/lib/repo`). The browser reads the code, documents and GitHub Actions results through GitHub's public API, opens the deployed app, and completes each criterion whose checks all pass, with a link to the evidence. No token or server is involved, so private repositories aren't supported and GitHub's limit of 60 requests an hour applies (a check uses 4). The checks look for evidence and never run the learner's code; `rules.ts` lists every one.
 
 Lessons are read aloud with the browser's own speech synthesis, so there is no API key or audio to host. Voices depend on the device. Videos are YouTube embeds in privacy-enhanced mode.
 

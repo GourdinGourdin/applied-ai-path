@@ -14,7 +14,7 @@ export default function ProjectsPage() {
   return (
     <Page>
       <PageHero eyebrow="Real world projects" title="Portfolio projects" tag="Build to get hired" art={<ArtBlocks />}>
-        Built one after another across the track. Each has acceptance criteria: tick them as you meet them and the project counts as complete.
+        Built one after another across the track. Link your GitHub repository and the site checks it against each project&apos;s acceptance criteria.
       </PageHero>
       <div className="space-y-10">
         <ProjectStats />
