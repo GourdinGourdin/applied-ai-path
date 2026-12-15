@@ -40,7 +40,7 @@ export const lessons: LessonCourse = {
               "p": "Here is a minimal call with the Anthropic Python SDK. The client reads your API key from the environment. The reply comes back as a list of content blocks, not a single string, because a reply can mix text, thinking and tool calls."
             },
             {
-              "code": "import anthropic\n\nclient = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY\n\nresp = client.messages.create(\n    model=\"claude-haiku-5-5\",\n    max_tokens=500,\n    system=\"You are a support triage assistant. Answer in one sentence.\",\n    messages=[{\"role\": \"user\", \"content\": \"My invoice shows the wrong VAT number.\"}],\n)\n\ntext = \"\".join(b.text for b in resp.content if b.type == \"text\")\nprint(text)\nprint(resp.stop_reason, resp.usage.input_tokens, resp.usage.output_tokens)",
+              "code": "import anthropic\n\nclient = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY\n\nresp = client.messages.create(\n    model=\"claude-haiku-5-5\",\n    max_tokens=2000,  # thinking counts too, so leave room\n    system=\"You are a support triage assistant. Answer in one sentence.\",\n    messages=[{\"role\": \"user\", \"content\": \"My invoice shows the wrong VAT number.\"}],\n)\n\ntext = \"\".join(b.text for b in resp.content if b.type == \"text\")\nprint(text)\nprint(resp.stop_reason, resp.usage.input_tokens, resp.usage.output_tokens)",
               "lang": "python"
             },
             {
@@ -50,7 +50,7 @@ export const lessons: LessonCourse = {
               "p": "Because the API is stateless, a chat app must resend the whole history on every turn. You append the model's reply as an assistant message, then append the next user message, and send the full list again. This is why long chats get slower and more expensive: every turn pays for all the earlier turns again as input tokens."
             },
             {
-              "code": "history = [{\"role\": \"user\", \"content\": \"Hi, I'm Sam.\"}]\nresp = client.messages.create(model=\"claude-haiku-5-5\", max_tokens=300, messages=history)\nhistory.append({\"role\": \"assistant\", \"content\": resp.content})\nhistory.append({\"role\": \"user\", \"content\": \"What's my name?\"})\nresp = client.messages.create(model=\"claude-haiku-5-5\", max_tokens=300, messages=history)",
+              "code": "history = [{\"role\": \"user\", \"content\": \"Hi, I'm Sam.\"}]\nresp = client.messages.create(model=\"claude-haiku-5-5\", max_tokens=2000, messages=history)\nhistory.append({\"role\": \"assistant\", \"content\": resp.content})\nhistory.append({\"role\": \"user\", \"content\": \"What's my name?\"})\nresp = client.messages.create(model=\"claude-haiku-5-5\", max_tokens=2000, messages=history)",
               "lang": "python"
             },
             {
@@ -693,7 +693,7 @@ export const lessons: LessonCourse = {
               "p": "You give the API a JSON schema, and the provider constrains decoding so the model can only produce tokens that keep the output valid against that schema. The output is guaranteed to parse and to match the shape. Claude, OpenAI and Gemini all offer this. In Python, the SDKs accept a Pydantic model directly and hand you back a typed object."
             },
             {
-              "code": "from pydantic import BaseModel, Field\nimport anthropic\n\nclass Ticket(BaseModel):\n    product: str\n    severity: str = Field(description=\"one of: low, medium, high, critical\")\n    error_codes: list[str]\n    summary: str\n\nclient = anthropic.Anthropic()\nresp = client.messages.parse(\n    model=\"claude-haiku-5-5\",\n    max_tokens=1000,\n    messages=[{\"role\": \"user\", \"content\": f\"Extract the ticket fields.<ticket>{raw}</ticket>\"}],\n    output_format=Ticket,\n)\nticket = resp.parsed_output  # a validated Ticket instance",
+              "code": "from pydantic import BaseModel, Field\nimport anthropic\n\nclass Ticket(BaseModel):\n    product: str\n    severity: str = Field(description=\"one of: low, medium, high, critical\")\n    error_codes: list[str]\n    summary: str\n\nclient = anthropic.Anthropic()\nresp = client.messages.parse(\n    model=\"claude-haiku-5-5\",\n    max_tokens=4000,\n    messages=[{\"role\": \"user\", \"content\": f\"Extract the ticket fields.<ticket>{raw}</ticket>\"}],\n    output_format=Ticket,\n)\nticket = resp.parsed_output  # a validated Ticket instance",
               "lang": "python"
             },
             {
@@ -1105,7 +1105,7 @@ export const lessons: LessonCourse = {
               "p": "Caching is a **prefix match**. The provider caches everything up to a marked point. A later request gets a cache hit only if everything before that point is byte-for-byte identical. Change one character early on, and everything after it is a miss. On Claude the request is read in a fixed order: tools, then system, then messages. So the stable parts must come first and the changing parts last."
             },
             {
-              "code": "resp = client.messages.create(\n    model=\"claude-sonnet-5-5\",\n    max_tokens=1000,\n    system=[{\n        \"type\": \"text\",\n        \"text\": LONG_POLICY_AND_EXAMPLES,          # identical on every call\n        \"cache_control\": {\"type\": \"ephemeral\"},   # cache up to here\n    }],\n    messages=[{\"role\": \"user\", \"content\": question}],  # changes every call\n)\nu = resp.usage\nprint(u.cache_creation_input_tokens, u.cache_read_input_tokens, u.input_tokens)",
+              "code": "resp = client.messages.create(\n    model=\"claude-sonnet-5-5\",\n    max_tokens=4000,\n    system=[{\n        \"type\": \"text\",\n        \"text\": LONG_POLICY_AND_EXAMPLES,          # identical on every call\n        \"cache_control\": {\"type\": \"ephemeral\"},   # cache up to here\n    }],\n    messages=[{\"role\": \"user\", \"content\": question}],  # changes every call\n)\nu = resp.usage\nprint(u.cache_creation_input_tokens, u.cache_read_input_tokens, u.input_tokens)",
               "lang": "python"
             },
             {
@@ -1162,7 +1162,7 @@ export const lessons: LessonCourse = {
               "p": "You submit many requests in one job, each with your own id. The provider processes them when it has capacity. On Claude, most batches finish within an hour, and the limit is 24 hours. You poll the job status, then download the results. Results can come back in any order, so you match them by your id, never by position."
             },
             {
-              "code": "batch = client.messages.batches.create(requests=[\n    {\"custom_id\": f\"ticket-{t.id}\",\n     \"params\": {\"model\": \"claude-haiku-5-5\", \"max_tokens\": 300,\n                \"system\": SYSTEM_PROMPT,\n                \"messages\": [{\"role\": \"user\", \"content\": t.text}]}}\n    for t in tickets\n])\n# later, once client.messages.batches.retrieve(batch.id).processing_status == \"ended\":\nfor r in client.messages.batches.results(batch.id):\n    if r.result.type == \"succeeded\":\n        save(r.custom_id, r.result.message)\n    else:\n        retry_later(r.custom_id)",
+              "code": "batch = client.messages.batches.create(requests=[\n    {\"custom_id\": f\"ticket-{t.id}\",\n     \"params\": {\"model\": \"claude-haiku-5-5\", \"max_tokens\": 2000,\n                \"system\": SYSTEM_PROMPT,\n                \"messages\": [{\"role\": \"user\", \"content\": t.text}]}}\n    for t in tickets\n])\n# later, once client.messages.batches.retrieve(batch.id).processing_status == \"ended\":\nfor r in client.messages.batches.results(batch.id):\n    if r.result.type == \"succeeded\":\n        save(r.custom_id, r.result.message)\n    else:\n        retry_later(r.custom_id)",
               "lang": "python"
             },
             {
@@ -1388,7 +1388,7 @@ export const lessons: LessonCourse = {
               "p": "The official Anthropic and OpenAI SDKs already do this. They retry retryable errors twice by default with backoff and honor retry-after. You configure it rather than write it. Write your own loop only for calls that bypass the SDK."
             },
             {
-              "code": "import anthropic\n\nclient = anthropic.Anthropic(max_retries=4, timeout=60.0)\n\ntry:\n    resp = client.messages.create(...)\nexcept anthropic.RateLimitError:\n    ...  # still limited after retries: queue it or fall back\nexcept anthropic.APITimeoutError:\n    ...  # took too long: fall back or tell the user\nexcept anthropic.APIConnectionError:\n    ...  # network problem\nexcept anthropic.APIStatusError as e:\n    if e.status_code >= 500:\n        ...  # provider trouble: fall back\n    else:\n        raise  # a 4xx means our request is wrong: don't retry",
+              "code": "import anthropic\n\nclient = anthropic.Anthropic(max_retries=4, timeout=60.0)\n\ntry:\n    resp = client.messages.create(\n        model=\"claude-haiku-5-5\", max_tokens=2000,\n        messages=[{\"role\": \"user\", \"content\": \"Summarize this ticket: ...\"}],\n    )\nexcept anthropic.RateLimitError:\n    ...  # still limited after retries: queue it or fall back\nexcept anthropic.APITimeoutError:\n    ...  # took too long: fall back or tell the user\nexcept anthropic.APIConnectionError:\n    ...  # network problem\nexcept anthropic.APIStatusError as e:\n    if e.status_code >= 500:\n        ...  # provider trouble: fall back\n    else:\n        raise  # a 4xx means our request is wrong: don't retry",
               "lang": "python"
             },
             {

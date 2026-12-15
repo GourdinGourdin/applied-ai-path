@@ -7,6 +7,7 @@
 import { useSyncExternalStore } from "react";
 import type { Course } from "@/data/types";
 import type { LessonStep } from "@/data/lessons/types";
+import { courseById } from "@/data/courses";
 import { inTrack } from "./curriculum";
 import { progressActions, type ProgressState } from "./progress";
 import type { Track } from "@/data/types";
@@ -98,6 +99,17 @@ export const playerActions = {
   recordScore(key: string, score: number) {
     if ((state.best[key] ?? -1) >= score) return;
     commit({ ...state, best: { ...state.best, [key]: score } });
+  },
+  /** What is stored now, read again so changes from another tab are included. */
+  snapshot(): PlayerState {
+    load();
+    return state;
+  },
+  /** Replace everything with a backup's copy. Wrongly typed entries and unknown courses are dropped. */
+  restore(raw: unknown) {
+    const s = sanitize(raw);
+    const known = <T,>(m: Record<string, T>) => Object.fromEntries(Object.entries(m).filter(([k]) => courseById(k.split(":")[0])));
+    commit({ place: known(s.place), best: known(s.best) });
   },
   reset() {
     commit({ place: {}, best: {} });

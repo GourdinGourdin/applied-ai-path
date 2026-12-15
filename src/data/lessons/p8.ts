@@ -87,7 +87,7 @@ const c1: LessonChapter = {
       url: "https://developers.openai.com/api/docs/guides/model-optimization",
       source: "OpenAI docs",
       minutes: 30,
-      why: "Read it for the eval-first workflow: baseline, prompt changes, then fine-tuning, all measured on held-out examples. That loop applies to any provider. Note the status: OpenAI is winding down self-serve fine-tuning, and the guide says eligible existing customers could start new jobs only until 15 December 2026. Treat its API details as background, not a platform to build on.",
+      why: "Read it for the eval-first workflow: baseline, prompt changes, then fine-tuning, all measured on held-out examples. That loop applies to any provider. Note the status: OpenAI closed self-serve fine-tuning on 15 December 2026, so nobody can start a new job there. Treat its API details as background, not a platform to build on.",
       res: 9,
     },
     {
@@ -113,7 +113,7 @@ const c1: LessonChapter = {
 ]}`, lang: "json" },
         { p: "The main options in late 2026 fall into two groups." },
         { ul: [
-          "**Closed-model platforms.** Google's Vertex AI offers supervised tuning of Gemini models, and also tuning of open models. OpenAI pioneered self-serve fine-tuning of its models, with SFT, DPO and reinforcement fine-tuning, but is winding that platform down in 2026. You never see the weights, so the tuned model lives and dies with the provider.",
+          "**Closed-model platforms.** Google's Vertex AI offers supervised tuning of Gemini models, and also tuning of open models. OpenAI pioneered self-serve fine-tuning of its models, with SFT, DPO and reinforcement fine-tuning, but closed that platform to new jobs on 15 December 2026. You never see the weights, so the tuned model lives and dies with the provider.",
           "**Open-model platforms.** Together AI and Fireworks AI fine-tune open-weight models such as Llama, Qwen or DeepSeek. They offer LoRA and full fine-tuning, and preference tuning; Fireworks also offers reinforcement fine-tuning. They can serve many LoRA adapters on one shared base model, which keeps serving cheap.",
         ] },
         { h: "Trade-offs" },
@@ -258,7 +258,8 @@ def norm(text: str) -> str:
 seen, rows = set(), []
 for line in open("raw.jsonl"):
     ex = json.loads(line)
-    key = hashlib.sha256(norm(ex["messages"][1]["content"]).encode()).hexdigest()
+    user = next(m["content"] for m in ex["messages"] if m["role"] == "user")
+    key = hashlib.sha256(norm(user).encode()).hexdigest()
     if key not in seen:
         seen.add(key)
         rows.append(ex)
@@ -266,7 +267,9 @@ for line in open("raw.jsonl"):
 random.seed(0)
 random.shuffle(rows)
 cut = int(len(rows) * 0.9)
-train, val = rows[:cut], rows[cut:]`, lang: "python" },
+for name, part in (("train", rows[:cut]), ("val", rows[cut:])):
+    with open(f"{name}.jsonl", "w") as f:
+        f.writelines(json.dumps(ex) + "\\n" for ex in part)`, lang: "python" },
         { h: "Decontaminate" },
         { p: "Decontamination means making sure nothing from your **test set** appears in your training data. It is easy to break by accident: you generate synthetic data from the same seeds you used to build the eval set, or a near-duplicate ticket sits in both. Then the fine-tune looks great on evals and disappoints in production. Check overlap between train and test with the same exact and near-duplicate methods, and remove the matches from train. Freeze the test set before you generate any training data." },
         { h: "Cover the distribution" },
@@ -797,8 +800,8 @@ const c4: LessonChapter = {
 from sentence_transformers import (
     SentenceTransformer, SentenceTransformerTrainer, SentenceTransformerTrainingArguments,
 )
-from sentence_transformers.losses import MultipleNegativesRankingLoss
-from sentence_transformers.training_args import BatchSamplers
+from sentence_transformers.sentence_transformer.losses import MultipleNegativesRankingLoss
+from sentence_transformers.sentence_transformer.training_args import BatchSamplers
 
 model = SentenceTransformer("BAAI/bge-small-en-v1.5")
 pairs = load_dataset("json", data_files="train_pairs.jsonl", split="train")  # columns: anchor, positive

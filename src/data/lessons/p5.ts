@@ -927,7 +927,7 @@ client = anthropic.Anthropic()
 def standalone_query(history: str, message: str) -> str:
     response = client.messages.create(
         model="claude-haiku-5-5",
-        max_tokens=1024,
+        max_tokens=2048,
         messages=[{
             "role": "user",
             "content": (
@@ -1023,7 +1023,7 @@ client = anthropic.Anthropic()
 def contextualize(document: str, chunk: str) -> str:
     response = client.messages.create(
         model="claude-haiku-5-5",
-        max_tokens=1024,
+        max_tokens=2048,
         messages=[{
             "role": "user",
             "content": [

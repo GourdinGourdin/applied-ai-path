@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode, type Ref } from "react";
 import { AlertTriangle, Check, ClipboardCopy, Download, FileUp, RotateCcw, Upload } from "lucide-react";
+import { exportBackup, importBackup } from "@/lib/backup";
 import { todayKey, totalXp } from "@/lib/curriculum";
-import { playerActions } from "@/lib/player";
-import { repoActions } from "@/lib/repo/store";
+import { playerActions, usePlayer } from "@/lib/player";
+import { repoActions, useLinkedRepos } from "@/lib/repo/store";
 import { progressActions, sanitizeProgress, useStorageOk, type ProgressState } from "@/lib/progress";
 import { Button, cn } from "@/components/ui";
 import { RailCard, fmtNum, plural } from "./bits";
@@ -107,6 +108,8 @@ function Confirm({ title, confirmLabel, onConfirm, onCancel, children }: { title
 /** Export, import and reset for the progress kept in this browser. */
 export function DataCard({ s, className }: { s: ProgressState; className?: string }) {
   const storageOk = useStorageOk();
+  const player = usePlayer();
+  const repos = useLinkedRepos();
   const [exportMsg, setExportMsg] = useState<Msg | null>(null);
   const [fallback, setFallback] = useState<string | null>(null);
   const [text, setText] = useState("");
@@ -123,12 +126,12 @@ export function DataCard({ s, className }: { s: ProgressState; className?: strin
   const ticked = Object.keys(s.done).length;
   const rated = Object.keys(s.practice).length;
   const xp = totalXp(s);
-  const hasProgress = ticked > 0 || rated > 0;
+  const hasProgress = ticked > 0 || rated > 0 || Object.keys(player.place).length > 0 || Object.keys(player.best).length > 0 || Object.keys(repos).length > 0;
 
   const focusLater = (el: { current: HTMLElement | null }) => requestAnimationFrame(() => el.current?.focus());
 
   async function copy() {
-    const json = progressActions.exportJson();
+    const json = exportBackup();
     try {
       await navigator.clipboard.writeText(json);
       setFallback(null);
@@ -141,7 +144,7 @@ export function DataCard({ s, className }: { s: ProgressState; className?: strin
 
   function download() {
     const name = `applied-ai-path-progress-${todayKey()}.json`;
-    const blob = new Blob([progressActions.exportJson()], { type: "application/json" });
+    const blob = new Blob([exportBackup()], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -156,7 +159,7 @@ export function DataCard({ s, className }: { s: ProgressState; className?: strin
   function apply(p: Parsed) {
     let result: { items: number; dropped: number };
     try {
-      result = progressActions.importJson(p.json);
+      result = importBackup(p.json);
     } catch {
       setPending(null);
       setImportMsg({ tone: "bad", text: "That isn't a progress export this version can load." });
@@ -248,6 +251,7 @@ export function DataCard({ s, className }: { s: ProgressState; className?: strin
       <div className="mt-4 grid gap-5 divide-line sm:grid-cols-3 sm:gap-0 sm:divide-x xl:grid-cols-1 xl:gap-5 xl:divide-x-0">
         <div className="sm:pr-5 xl:pr-0">
           <h3 className="eyebrow">Export</h3>
+          <p className="mt-2 text-[13px] text-muted">Includes your progress, quiz scores, place in each course and linked repositories.</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Button variant="secondary" size="sm" className="h-10" onClick={copy}>
               <ClipboardCopy size={15} aria-hidden /> Copy
@@ -277,7 +281,7 @@ export function DataCard({ s, className }: { s: ProgressState; className?: strin
         <div className="border-t border-line pt-5 sm:border-t-0 sm:px-5 sm:pt-0 xl:border-t xl:px-0 xl:pt-5">
           <h3 className="eyebrow">Import</h3>
           <label htmlFor={`${ids}-import`} className="mt-2 block text-[13px] text-muted">
-            Paste exported progress. This replaces the progress and plan settings in this browser.
+            Paste an export. It replaces the progress, quiz scores, linked repositories and plan settings in this browser.
           </label>
           <textarea
             ref={textRef}
@@ -298,7 +302,7 @@ export function DataCard({ s, className }: { s: ProgressState; className?: strin
           {pending ? (
             <Confirm title="Replace your progress?" confirmLabel="Yes, replace it" onConfirm={() => apply(pending)} onCancel={cancelImport}>
               This browser has {plural(ticked, "completed item")} and {fmtNum(xp)} XP. The import has {plural(pending.items, "completed item")}, {fmtNum(pending.xp)} XP and{" "}
-              {plural(pending.ratings, "rating")}, and its own plan settings. What is here now can&apos;t be brought back, so export it first if you might want it.
+              {plural(pending.ratings, "rating")}, and its own plan settings. Quiz scores and linked repositories are replaced too if the export has them. What is here now can&apos;t be brought back, so export it first if you might want it.
             </Confirm>
           ) : (
             <div className="mt-1.5 flex flex-wrap gap-2">
@@ -318,7 +322,7 @@ export function DataCard({ s, className }: { s: ProgressState; className?: strin
           <h3 className="eyebrow">Reset</h3>
           {confirmingReset ? (
             <Confirm title="Reset all progress?" confirmLabel="Yes, reset everything" onConfirm={doReset} onCancel={closeReset}>
-              This removes {plural(ticked, "completed item")}, {fmtNum(xp)} XP, your practice ratings, your activity history and your plan settings from this browser. It
+              This removes {plural(ticked, "completed item")}, {fmtNum(xp)} XP, your practice ratings, your activity history, quiz scores, linked repositories and plan settings from this browser. It
               can&apos;t be undone, so export first if you might want it back.
             </Confirm>
           ) : (

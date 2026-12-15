@@ -100,7 +100,7 @@ async def health():
 async def ask(body: Ask):
     async def tokens():
         async with client.messages.stream(
-            model=MODEL, max_tokens=800,
+            model=MODEL, max_tokens=4000,
             messages=[{"role": "user", "content": body.question}],
         ) as stream:
             async for text in stream.text_stream:
@@ -317,7 +317,7 @@ def timed_answer(prompt: str, model: str) -> dict:
     start = time.perf_counter()
     ttft = None
     with client.messages.stream(
-        model=model, max_tokens=500,
+        model=model, max_tokens=2000,
         messages=[{"role": "user", "content": prompt}],
     ) as stream:
         for _ in stream.text_stream:
@@ -347,10 +347,12 @@ client = AsyncAnthropic()
 
 async def classify(text: str, label_set: str, model: str) -> str:
     msg = await client.messages.create(
-        model=model, max_tokens=10,
+        model=model, max_tokens=1000,
+        output_config={"effort": "low"},  # a label needs little thinking
         messages=[{"role": "user", "content": f"Labels: {label_set}\\nText: {text}\\nLabel:"}],
     )
-    return msg.content[0].text.strip()
+    # thinking blocks can come first, so pick out the text
+    return "".join(b.text for b in msg.content if b.type == "text").strip()
 
 async def enrich(text: str, model: str):
     # Independent calls run concurrently: total time is the slowest one, not the sum.
@@ -640,7 +642,7 @@ def call_cost(usage, price: Price) -> float:
         { p: "The provider stores the processed state of a prompt prefix. When the next request starts with exactly the same prefix, the model skips reprocessing it. You pay less for those cached input tokens, often a tenth of the normal input price or less, and TTFT drops because prefill is shorter. Writing to the cache can cost slightly more than a normal input token. The answer is still generated fresh, so there is no risk of a stale or wrong answer." },
         { p: "With Anthropic you mark where the cacheable prefix ends with `cache_control`, or turn on automatic caching. OpenAI caches long prefixes automatically. Either way, the rule is the same: **put stable content first** (tools, system prompt, long documents, few-shot examples) and variable content last (the user's question). Caches expire after a few minutes without use, and prompts below a minimum length are not cached at all. Check the usage fields (`cache_read_input_tokens`, `cache_creation_input_tokens`) to confirm hits." },
         { code: `response = client.messages.create(
-    model=MODEL, max_tokens=600,
+    model=MODEL, max_tokens=2000,
     system=[{
         "type": "text",
         "text": LONG_SYSTEM_PROMPT_AND_DOCS,      # stable, long: cache it
@@ -1669,8 +1671,8 @@ redact("Call Maria Lopez on +44 20 7946 0958 about invoice 4411")
         { ul: [
           "**Prohibited practices** (for example social scoring and certain manipulative or biometric uses) have been banned since February 2025.",
           "**General-purpose AI model providers** (the companies training foundation models) have had obligations since August 2025.",
-          "**Transparency duties** for many apps phase in from 2026: people must be told when they are interacting with an AI system, and AI-generated or manipulated content must be marked or disclosed.",
-          "**High-risk systems** (areas such as hiring, credit scoring, education, essential services and critical infrastructure) face the heaviest duties: risk management, data governance, logging, human oversight, accuracy and documentation. A 2026 simplification package pushed these dates back to late 2027 and 2028.",
+          "**Transparency duties** for many apps have applied since 2 August 2026: people must be told when they are interacting with an AI system, and AI-generated or manipulated content must be marked or disclosed. Generators already on the market by then had until 2 December 2026 to add machine-readable marking.",
+          "**High-risk systems** (areas such as hiring, credit scoring, education, essential services and critical infrastructure) face the heaviest duties: risk management, data governance, logging, human oversight, accuracy and documentation. A 2026 amendment moved the start to 2 December 2027 for these uses, and to 2 August 2028 for AI built into regulated products.",
         ] },
         { p: "Most app builders using a model API are not the foundation-model provider, but they can be the provider or deployer of an AI system. A docs chatbot is usually limited risk with transparency duties. A CV-screening tool is high-risk. The classification depends on the use, not the model. Dates and details have shifted, so check the current official text before relying on any deadline." },
         { tip: "The engineering that makes compliance cheap is the same as good production practice: know where data flows, redact early, keep retention short, log decisions with versions, and be able to delete everything about one user." },

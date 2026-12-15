@@ -64,7 +64,7 @@ Progress is keyed by position (`p5-r3` means course 5, resource 3). Append new i
 
 ## Stack
 
-Next.js (App Router) · React · TypeScript · Tailwind CSS · lucide-react. Deployed on Vercel. Progress uses `localStorage` (key `aap-progress-v1`), and you can move it between browsers with export and import on the dashboard.
+Next.js (App Router) · React · TypeScript · Tailwind CSS · lucide-react. Deployed on Vercel. Progress uses `localStorage` (key `aap-progress-v1`), and you can move it, together with quiz scores, course places and linked repositories, between browsers with export and import on the dashboard.
 
 ## Credits
 
