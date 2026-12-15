@@ -64,7 +64,7 @@ export function ContinueCard({ s, course }: { s: ProgressState; course?: Course 
           )}
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <Button href={`/courses/${course.slug}`} className="w-full sm:w-auto">
+            <Button href={`/courses/${course.slug}/learn`} className="w-full sm:w-auto">
               <Play size={16} aria-hidden /> {p.started ? "Continue learning" : `Start course ${n}`}
             </Button>
             <Button href="/practice" variant="inverse" className="flex-1 sm:flex-none">

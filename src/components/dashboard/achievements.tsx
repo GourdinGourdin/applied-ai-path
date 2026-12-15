@@ -34,7 +34,7 @@ export function Achievements({ s }: { s: ProgressState }) {
   const ticked = Object.keys(s.done).length;
 
   const milestones: Badge[] = [
-    { key: "first", eyebrow: "Milestone", title: "First step", icon: Footprints, earned: ticked > 0, progress: "Tick your first item" },
+    { key: "first", eyebrow: "Milestone", title: "First step", icon: Footprints, earned: ticked > 0, progress: "Pass your first quiz" },
     { key: "streak", eyebrow: "Milestone", title: "Week streak", icon: Flame, earned: best >= 7, progress: `Best: ${Math.min(best, 7)} of 7 days` },
     { key: "xp", eyebrow: "Milestone", title: "1,000 XP", icon: Zap, earned: xp >= 1000, progress: `${fmtNum(Math.min(xp, 1000))} of 1,000 XP` },
     { key: "project", eyebrow: "Milestone", title: "First project", icon: FolderGit2, earned: projectDone, progress: "Meet every project criterion" },

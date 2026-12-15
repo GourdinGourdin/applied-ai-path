@@ -93,10 +93,10 @@ export function HowItWorks() {
   const steps = [
     {
       eyebrow: "Learn",
-      title: "Read and watch the best material",
-      text: `${facts.resources} hand-picked courses, docs, videos and books, core first and optional for depth. ${facts.freeResources} of them are free.`,
+      title: "Narrated lessons, videos and readings",
+      text: `Short lessons that an AI guide can read aloud, videos that play on the page, and ${facts.resources} hand-picked resources, ${facts.freeResources} of them free.`,
     },
-    { eyebrow: "Practice", title: "Turn it into code", text: "Short, focused exercises after each block of reading, so every concept becomes something you wrote yourself." },
+    { eyebrow: "Practice", title: "Turn it into code", text: "Hands-on exercises with step-by-step instructions, then a quick check that you understood what you built." },
     {
       eyebrow: "Build",
       title: "Ship a portfolio project",
@@ -104,8 +104,8 @@ export function HowItWorks() {
     },
     {
       eyebrow: "Prove",
-      title: "Pass the self-test",
-      text: `Every course ends in a self-test. Then drill ${facts.questions} interview questions and ${facts.designPrompts} AI system design prompts.`,
+      title: "Pass the quizzes and the exam",
+      text: `Every chapter ends in a quiz and every course in an exam, all graded by the site. Then drill ${facts.questions} interview questions and ${facts.designPrompts} AI system design prompts.`,
     },
   ];
   return (
@@ -113,7 +113,7 @@ export function HowItWorks() {
       id="how"
       eyebrow="How it works"
       title="The same four steps in every course"
-      subtitle="Tick off each step as you go. Every item earns XP and moves your progress bar."
+      subtitle="You learn on the site, and the site checks what you learned. Passing a chapter quiz earns its XP."
       className="border-y border-line bg-surface"
     >
       <ol className="grid gap-px overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">

@@ -126,7 +126,7 @@ export function ResourceLibrary() {
       <SectionTitle
         icon={<LibraryBig size={20} aria-hidden className="text-muted" />}
         title={<span id="library-title">Resource library</span>}
-        subtitle="Every course, doc, video and book in the track. Ticks here are the same ticks as on the course pages."
+        subtitle="Every course, doc, video and book in the track. They complete by themselves as you pass the chapter quizzes."
       />
 
       <Card>
@@ -180,7 +180,7 @@ export function ResourceLibrary() {
           </p>
           <div className="flex items-center gap-3">
             <span className="text-muted tabular-nums">
-              {ticked} of {allRows.length} ticked
+              {ticked} of {allRows.length} completed
             </span>
             {filtered && (
               <button type="button" onClick={clear} className="inline-flex h-10 items-center gap-1.5 rounded-md px-2.5 text-sm font-semibold text-muted hover:bg-surface-2 hover:text-fg">

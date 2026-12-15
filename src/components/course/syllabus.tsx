@@ -177,10 +177,11 @@ export function Syllabus({
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <h2 id="syllabus-title" className="flex items-center gap-2 text-[22px] font-bold tracking-tight">
-            <ListChecks size={20} aria-hidden /> Syllabus
+            <ListChecks size={20} aria-hidden /> Everything this course covers
           </h2>
           <p className="mt-1 text-[15px] text-muted">
-            {stats.length} chapters · {done} of {items} required items done. Progress saves in this browser.
+            {done} of {items} required items done.{" "}
+            They complete by themselves as you pass the chapter quizzes.
           </p>
         </div>
         <button

@@ -108,6 +108,11 @@
 }
 
 /* In the base layer so utilities (rounded-*, outline-*, focus-visible:*) can still override these. */
+@keyframes talk {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(2.2); }
+}
+
 @layer base {
   html {
     color-scheme: light;

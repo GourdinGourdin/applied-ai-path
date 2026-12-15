@@ -56,7 +56,7 @@ export function TrackPicker({ className }: { className?: string }) {
         <h2 id="track-picker-title" className="flex items-center gap-2 text-[22px] font-bold tracking-tight">
           <Layers size={20} aria-hidden /> Choose your track
         </h2>
-        <p className="mt-1 text-[15px] text-muted">Same courses, two depths. Switch any time: everything you have ticked carries over.</p>
+        <p className="mt-1 text-[15px] text-muted">Same courses, two depths. Switch any time: everything you have completed carries over.</p>
       </div>
       <div className="grid gap-4 md:grid-cols-2" role="radiogroup" aria-labelledby="track-picker-title">
         {ORDER.map((t, i) => {

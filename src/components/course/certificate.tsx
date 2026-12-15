@@ -106,7 +106,7 @@ export function CompletionCard({ course, completedAt, xpEarned, next }: { course
         <h2 id={`${CERT_ID}-title`} className="mt-1 text-xl leading-snug font-bold tracking-tight text-balance">
           {course.t}
         </h2>
-        <p className="mt-1 text-sm text-muted">{shownName ? "with every line of its self-test ticked." : "was completed, with every line of its self-test ticked."}</p>
+        <p className="mt-1 text-sm text-muted">{shownName ? "and passed its chapter quizzes and final exam." : "was completed, with its chapter quizzes and final exam passed."}</p>
 
         <dl className="mt-5 grid grid-cols-2 divide-x divide-line border-y border-line py-3">
           <div className="px-2">

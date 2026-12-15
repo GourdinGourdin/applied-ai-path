@@ -8,7 +8,7 @@ import { CheckItem } from "@/components/check-item";
 import { Card, SectionTitle, TextLink } from "@/components/ui";
 import { fmtDuration, kindLabel, pad2, resourceFor } from "./bits";
 
-/** The next five unticked items of the current course, tickable in place. */
+/** The next five unticked items of the current course, completed by the course player. */
 export function NextUp({ s, course }: { s: ProgressState; course?: Course }) {
   const items = nextUp(s, 5);
   return (
@@ -19,8 +19,8 @@ export function NextUp({ s, course }: { s: ProgressState; course?: Course }) {
         subtitle={course ? `From course ${pad2(courseNumber(course))}: ${course.t}` : "Nothing left on the track"}
         action={
           course && (
-            <TextLink href={`/courses/${course.slug}`} className="min-h-10">
-              Open course <span aria-hidden>›</span>
+            <TextLink href={`/courses/${course.slug}/learn`} className="min-h-10">
+              Open lessons <span aria-hidden>›</span>
             </TextLink>
           )
         }
@@ -35,11 +35,11 @@ export function NextUp({ s, course }: { s: ProgressState; course?: Course }) {
                 return <CheckItem key={it.id} id={it.id} label={it.label} href={r?.u} meta={meta} />;
               })}
             </div>
-            <p className="border-t border-line px-4 py-3 text-[13px] text-muted sm:px-5">Tick an item when you finish it to earn its XP. Resources open in a new tab.</p>
+            <p className="border-t border-line px-4 py-3 text-[13px] text-muted sm:px-5">These complete by themselves when you pass the chapter quiz.</p>
           </>
         ) : (
           <div className="p-5">
-            <p className="font-semibold">You&apos;ve ticked off every course.</p>
+            <p className="font-semibold">You&apos;ve completed every course.</p>
             <p className="mt-1 text-[15px] text-muted">Keep your interview answers fresh: rate yourself on the question bank until you know every one.</p>
             <TextLink href="/practice" className="mt-2 min-h-10">
               Go to interview practice <span aria-hidden>›</span>

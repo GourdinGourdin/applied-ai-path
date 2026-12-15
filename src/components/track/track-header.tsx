@@ -92,7 +92,7 @@ export function KeyFigures() {
       value: tl?.applyFrom ? fmtDate(tl.applyFrom) : undefined,
       sub: tl && applyCourse ? `When you reach course ${nn(courseNumber(applyCourse))}` : undefined,
     },
-    { label: "Courses completed", value: hydrated ? `${tp.finished} of ${tp.count}` : undefined, sub: hydrated ? `${tp.done} of ${tp.total} items ticked` : undefined },
+    { label: "Courses completed", value: hydrated ? `${tp.finished} of ${tp.count}` : undefined, sub: hydrated ? `${tp.done} of ${tp.total} items completed` : undefined },
   ];
 
   return (

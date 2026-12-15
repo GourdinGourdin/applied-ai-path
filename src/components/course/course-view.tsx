@@ -10,6 +10,8 @@ import { TRACKS, courseHours, courseProgress, courseProject, fmtH, fmtRange, hv,
 import { useProgress, type ProgressState } from "@/lib/progress";
 import { CompletionCard } from "./certificate";
 import { bgName, fmtNum, fmtWeeks, scrollToEl, useHydrated } from "./helpers";
+import { LessonPlan } from "@/components/player/chapter-list";
+import type { CourseOutline } from "@/lib/outline";
 import { Syllabus, chapterButtonId, chapterDomId, chapterStats, type ChapterStat } from "./syllabus";
 
 type Hours = ReturnType<typeof courseHours>;
@@ -19,13 +21,13 @@ type ChapterItem = ChapterStat["items"][number];
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** The whole /courses/[slug] page body. Reads progress, so it is a client component. */
-export function CourseView({ slug }: { slug: string }) {
+export function CourseView({ slug, outline }: { slug: string; outline: CourseOutline }) {
   const course = courseBySlug(slug);
   if (!course) return null;
-  return <CourseBody key={course.id} course={course} />;
+  return <CourseBody key={course.id} course={course} outline={outline} />;
 }
 
-function CourseBody({ course }: { course: Course }) {
+function CourseBody({ course, outline }: { course: Course; outline: CourseOutline }) {
   const s = useProgress();
   const hydrated = useHydrated();
   const bg = s.prefs.bg;
@@ -67,24 +69,18 @@ function CourseBody({ course }: { course: Course }) {
       document.getElementById(chapterButtonId(key))?.focus({ preventScroll: true });
     });
   };
-  const start = () => {
-    if (p.finished || !firstIncomplete) {
-      scrollToEl(document.getElementById("syllabus"));
-      return;
-    }
-    openAndScroll(firstIncomplete);
-  };
 
   const completedAt = p.finished ? Math.max(0, ...chapterItems("assessment").map((i) => s.done[i.id] || 0)) : 0;
   const build = h.ex + h.pr;
 
   return (
     <Page>
-      <CourseBanner course={course} n={n} h={h} p={p} s={s} bonusXp={bonusXp} chapterCount={stats.length} hydrated={hydrated} onStart={start} />
+      <CourseBanner course={course} n={n} h={h} p={p} s={s} bonusXp={bonusXp} chapterCount={outline.chapters.length} hydrated={hydrated} />
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-8">
         <div className="min-w-0 space-y-8">
           <WhyItMatters course={course} />
+          <LessonPlan course={course} outline={outline} />
           <Syllabus
             course={course}
             bg={bg}
@@ -149,7 +145,6 @@ function CourseBanner({
   bonusXp,
   chapterCount,
   hydrated,
-  onStart,
 }: {
   course: Course;
   n: number;
@@ -159,7 +154,6 @@ function CourseBanner({
   bonusXp: number;
   chapterCount: number;
   hydrated: boolean;
-  onStart: () => void;
 }) {
   const cta = p.finished ? "Review course" : p.started ? "Continue course" : "Start course";
   const CtaIcon = p.finished ? RotateCcw : p.started ? ArrowRight : Play;
@@ -228,7 +222,7 @@ function CourseBanner({
           </ul>
 
           <div className="mt-6 flex flex-wrap gap-3">
-            <Button onClick={onStart}>
+            <Button href={`/courses/${course.slug}/learn`}>
               <CtaIcon size={18} aria-hidden /> {cta}
             </Button>
             <Button href="#syllabus" variant="inverse">
@@ -247,7 +241,7 @@ function ProgressCard({ course, h, p, s, bonusXp, hydrated }: { course: Course; 
   const pct = Math.round(p.pct * 100);
   const left = p.total - p.done;
   const status = p.finished ? "Completed" : p.started ? "In progress" : "Not started";
-  const sub = p.finished ? "Self-test passed" : p.started ? `${left} ${left === 1 ? "item" : "items"} to go` : "Tick items as you work";
+  const sub = p.finished ? "Self-test passed" : p.started ? `${left} ${left === 1 ? "item" : "items"} to go` : "Pass chapter quizzes to progress";
   const postponed = s.prefs.fast && course.id === "p8";
   // Dates read the clock, so they only render in the browser.
   const row = hydrated && !postponed ? timeline(s.prefs, undefined, s).rows.find((r) => r.course.id === course.id) : undefined;

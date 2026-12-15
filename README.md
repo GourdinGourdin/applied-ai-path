@@ -11,7 +11,8 @@ It's laid out like an online course platform (see `DESIGN.md` for the design sys
 | Landing | `/` | Overview of the track, skills, projects and FAQ |
 | Dashboard | `/dashboard` | Continue learning, XP, level, streak, daily goal, next items, achievements, export/import of progress |
 | Career track | `/track` | Track picker (sprint or full), pace calculator (background, hours/week, start date, fast track), Gantt timeline, track path, study week |
-| Courses | `/courses`, `/courses/[slug]` | Catalog with search and filters; 11 courses, each with concepts, curated resources, exercises, a project and a self-test |
+| Courses | `/courses`, `/courses/[slug]` | Catalog with search and filters; 11 courses, each with chapters, curated resources, exercises, a project and a final exam |
+| Course player | `/courses/[slug]/learn` | Narrated lessons, embedded videos, readings, practice steps, graded chapter quizzes and a final exam |
 | Interview practice | `/practice` | 50-question flashcard deck with keyboard shortcuts, interview loop, take-home briefs |
 | System design | `/system-design` | 45-minute framework, mock-interview timer, 12 prompts, interactive LLM cost calculator |
 | Projects | `/projects` | The portfolio for your track (8 projects; the sprint keeps the essential criteria of each), with acceptance checklists |
@@ -24,9 +25,15 @@ It's laid out like an online course platform (see `DESIGN.md` for the design sys
 | **3-month sprint** (default) | ~185 h (235 h new to coding, 170 h developer) | ~13 weeks | A curated cut of every course: the best short resources, 2–3 exercises, 8 scaled-down portfolio projects |
 | **Full program** | ~820 h | ~55 weeks | Every resource, exercise and project, for depth |
 
-Both tracks use the same 11 courses and item ids, so ticks carry over when you switch on the Career track page. **Hours** for each course are the counted resources' hours plus the exercises and project, plus a 15% buffer, adjusted to your background.
+Both tracks use the same 11 courses and item ids, so progress carries over when you switch on the Career track page. **Hours** for each course are the counted resources' hours plus the exercises and project, plus a 15% buffer, adjusted to your background.
 
 The sprint was researched and link-tested in December 2026: every URL was checked, video lengths were verified, and newer material (2025–2026) replaced longer courses where it was better. The research notes are in `research/sprint/`; `python3 scripts/build-sprint.py research/sprint/r[1-5]*.json` regenerates `src/data/sprint.ts`.
+
+## How courses are completed
+
+Nobody ticks their own work off. Each chapter ends in a quiz and each course in an exam, both with an 80% pass mark. Passing a chapter completes its topics and resources and awards the XP; a practice step completes its exercise when its short check is passed; the exam completes the self-test. Project acceptance criteria are the one thing still ticked by hand, because the site can't inspect your repository.
+
+Lessons are read aloud with the browser's own speech synthesis, so there is no API key or audio to host. Voices depend on the device. Videos are YouTube embeds in privacy-enhanced mode.
 
 ## Run it locally
 
@@ -46,11 +53,12 @@ npm test
 ## Edit the curriculum
 
 - `src/data/raw.ts` holds the course content: topics, resources (with hours, price, core or optional), exercises, projects and self-tests, plus the interview question bank.
+- `src/data/lessons/p0.ts` to `p10.ts` hold the lessons, videos, quizzes and exam of each course (schema in `types.ts`). `npm test` checks that every topic, resource and exercise is covered and that quizzes can't be guessed from answer position or length; `ONLY=p5 npm test` checks one course. Client components must not import `@/data/lessons`: pages load it on the server and pass one course down.
 - `src/data/courses.ts` holds per-course metadata: slug, level, colour, icon and skills.
 - `src/data/sprint.ts` holds the 3-month sprint cut of each course (generated, see above).
 - `src/data/content.ts` holds programs, the reading list, the portfolio, interview loop and design prompts.
 
-Progress is keyed by position (`p5-r3` means course 5, resource 3). Append new items at the end of a list rather than inserting in the middle, or existing learners' ticks will shift.
+Progress is keyed by position (`p5-r3` means course 5, resource 3). Append new items at the end of a list rather than inserting in the middle, or existing learners' progress will shift.
 
 ## Stack
 

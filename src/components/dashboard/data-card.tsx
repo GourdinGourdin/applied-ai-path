@@ -2,6 +2,7 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode, type Ref } from "react";
 import { AlertTriangle, Check, ClipboardCopy, Download, FileUp, RotateCcw, Upload } from "lucide-react";
 import { todayKey, totalXp } from "@/lib/curriculum";
+import { playerActions } from "@/lib/player";
 import { progressActions, sanitizeProgress, useStorageOk, type ProgressState } from "@/lib/progress";
 import { Button, cn } from "@/components/ui";
 import { RailCard, fmtNum, plural } from "./bits";
@@ -166,8 +167,8 @@ export function DataCard({ s, className }: { s: ProgressState; className?: strin
     setFallback(null);
     setResetMsg(null);
     const { items, dropped } = result;
-    const skipped = dropped > 0 ? ` Skipped ${plural(dropped, "tick")} for items this version doesn't have.` : "";
-    setImportMsg({ tone: "ok", text: `Imported ${plural(items, "ticked item")} and ${fmtNum(p.xp)} XP. Your dashboard now shows it.${skipped}` });
+    const skipped = dropped > 0 ? ` Skipped ${plural(dropped, "item")} that this version doesn't have.` : "";
+    setImportMsg({ tone: "ok", text: `Imported ${plural(items, "completed item")} and ${fmtNum(p.xp)} XP. Your dashboard now shows it.${skipped}` });
     focusLater(importMsgRef);
   }
 
@@ -214,6 +215,7 @@ export function DataCard({ s, className }: { s: ProgressState; className?: strin
 
   function doReset() {
     progressActions.reset();
+    playerActions.reset();
     setConfirmingReset(false);
     setExportMsg(null);
     setFallback(null);
@@ -293,7 +295,7 @@ export function DataCard({ s, className }: { s: ProgressState; className?: strin
           />
           {pending ? (
             <Confirm title="Replace your progress?" confirmLabel="Yes, replace it" onConfirm={() => apply(pending)} onCancel={cancelImport}>
-              This browser has {plural(ticked, "ticked item")} and {fmtNum(xp)} XP. The import has {plural(pending.items, "ticked item")}, {fmtNum(pending.xp)} XP and{" "}
+              This browser has {plural(ticked, "completed item")} and {fmtNum(xp)} XP. The import has {plural(pending.items, "completed item")}, {fmtNum(pending.xp)} XP and{" "}
               {plural(pending.ratings, "rating")}, and its own plan settings. What is here now can&apos;t be brought back, so export it first if you might want it.
             </Confirm>
           ) : (
@@ -314,7 +316,7 @@ export function DataCard({ s, className }: { s: ProgressState; className?: strin
           <h3 className="eyebrow">Reset</h3>
           {confirmingReset ? (
             <Confirm title="Reset all progress?" confirmLabel="Yes, reset everything" onConfirm={doReset} onCancel={closeReset}>
-              This removes {plural(ticked, "ticked item")}, {fmtNum(xp)} XP, your practice ratings, your activity history and your plan settings from this browser. It
+              This removes {plural(ticked, "completed item")}, {fmtNum(xp)} XP, your practice ratings, your activity history and your plan settings from this browser. It
               can&apos;t be undone, so export first if you might want it back.
             </Confirm>
           ) : (

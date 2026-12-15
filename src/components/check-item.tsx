@@ -10,7 +10,11 @@ import { cn } from "./ui";
  * The tick box is a native checkbox (40px hit area around a 24px circle) named by the visible label.
  * Pass href to make the label an external link (resources); the tick box stays separate.
  * dim marks rows that don't count toward hours or progress (optional, or not meant for this background).
+ * Topics, resources, exercises and self-test lines of a course with lessons are completed by the course
+ * player's quizzes, so they show a read-only status instead of a tick box. Project criteria stay tickable.
  */
+const autoCompleted = (id: string) => /^p\d+-[trxe]\d+$/.test(id);
+
 export function CheckItem({ id, label, href, meta, note, dim, className }: { id: string; label: string; href?: string; meta?: ReactNode; note?: ReactNode; dim?: boolean; className?: string }) {
   const s = useProgress();
   const on = Boolean(s.done[id]);
@@ -18,8 +22,20 @@ export function CheckItem({ id, label, href, meta, note, dim, className }: { id:
   const uid = useId();
   const boxId = `${uid}box`;
   const labelId = `${uid}label`;
+  const auto = autoCompleted(id);
   return (
     <div className={cn("flex items-start gap-3 py-3", className)}>
+      {auto ? (
+        <span
+          className="relative -mx-2 -mt-1.5 -mb-2 grid size-10 shrink-0 place-items-center"
+          title={on ? "Completed" : "Completes automatically when you pass the quiz in the course player"}
+        >
+          <span aria-hidden className={cn("grid size-6 place-items-center rounded-full border-2", on ? "border-ok bg-ok text-surface" : "border-dashed border-line-strong bg-surface")}>
+            {on && <Check size={15} strokeWidth={3} />}
+          </span>
+          <span className="sr-only">{on ? "Completed: " : "Not completed yet: "}</span>
+        </span>
+      ) : (
       <span className="relative -mx-2 -mt-1.5 -mb-2 grid size-10 shrink-0 place-items-center">
         <input
           id={boxId}
@@ -39,6 +55,7 @@ export function CheckItem({ id, label, href, meta, note, dim, className }: { id:
           {on && <Check size={15} strokeWidth={3} />}
         </span>
       </span>
+      )}
       <div className="min-w-0 flex-1 wrap-break-word">
         {href ? (
           <a
@@ -52,9 +69,15 @@ export function CheckItem({ id, label, href, meta, note, dim, className }: { id:
             <span className="sr-only"> (opens in a new tab)</span>
           </a>
         ) : (
-          <label id={labelId} htmlFor={boxId} className={cn("cursor-pointer", on ? "text-muted line-through decoration-1" : dim && "text-muted")}>
-            {label}
-          </label>
+          auto ? (
+            <span id={labelId} className={cn(on ? "text-muted" : dim && "text-muted")}>
+              {label}
+            </span>
+          ) : (
+            <label id={labelId} htmlFor={boxId} className={cn("cursor-pointer", on ? "text-muted line-through decoration-1" : dim && "text-muted")}>
+              {label}
+            </label>
+          )
         )}
         {meta && <div className="mt-0.5 text-[13px] text-muted">{meta}</div>}
         {note && <div className="mt-1 text-sm">{note}</div>}

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { courseBySlug, courses } from "@/data/courses";
+import { lessonsByCourse } from "@/data/lessons";
+import { outlineOf } from "@/lib/outline";
 import { CourseView } from "@/components/course/course-view";
 
 // Every course is prerendered; any other slug is a 404 without rendering anything.
@@ -21,5 +23,5 @@ export default async function CoursePage({ params }: PageProps<"/courses/[slug]"
   const { slug } = await params;
   const course = courseBySlug(slug);
   if (!course) notFound();
-  return <CourseView slug={course.slug} />;
+  return <CourseView slug={course.slug} outline={outlineOf(lessonsByCourse[course.id])} />;
 }
